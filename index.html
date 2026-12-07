@@ -68,7 +68,7 @@ body.arrange .tile img{filter:brightness(.7)}
 #edge{position:fixed;left:0;top:50%;width:3px;height:56px;margin-top:-28px;border-radius:0 3px 3px 0;background:rgba(255,255,255,.22);z-index:20;pointer-events:none;transition:opacity .4s}
 
 /* album */
-#album{position:fixed;inset:0;background:var(--abg);color:var(--aink);overflow-y:auto;-webkit-overflow-scrolling:touch;z-index:10;animation:in .5s both}
+#album{position:fixed;inset:0;background:var(--abg);color:var(--aink);overflow-y:auto;overflow-x:auto;-webkit-overflow-scrolling:touch;z-index:10;animation:in .5s both}
 .hero{text-align:center;padding:calc(var(--sat) + clamp(56px,9vh,110px)) 8vw 0}
 .hero h1{font:var(--hw) calc(clamp(42px,7vw,80px) * var(--ts))/1.04 var(--hf);margin:0;text-wrap:balance}
 .hero p{margin:14px 0 0;color:var(--accent);font:var(--bw) calc(16px * var(--ts))/1.4 var(--bf);letter-spacing:.06em}
@@ -100,6 +100,13 @@ body.edit .el.sel::after{border:1px solid var(--accent)}
 .dock button.pri{background:var(--accent);color:#111}
 .dock .sep{width:1px;background:rgba(255,255,255,.12);margin:8px 2px;flex:none}
 .dock svg.i{width:20px;height:20px}
+#homeBtn{position:fixed;top:calc(var(--sat) + 14px);left:14px;z-index:15;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(20,20,20,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.12)}
+#homeBtn svg{width:20px;height:20px}
+.swt{display:inline-block;width:40px;height:24px;border-radius:12px;background:#444;position:relative;flex:none;transition:background .2s}
+.swt::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
+.swt.on{background:var(--accent)}.swt.on::after{transform:translateX(16px)}
+#drawer button .swt{margin-left:auto}
+.dock .zl{min-width:58px;justify-content:center;font-variant-numeric:tabular-nums;padding:0 6px}
 #lb{position:fixed;inset:0;background:#000;z-index:30;display:grid;place-items:center;animation:in .3s both}
 #lb img{max-width:100vw;max-height:100vh;object-fit:contain}
 
@@ -146,6 +153,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 <body>
 <main id="home"></main>
 <div id="album" class="hidden"></div>
+<button id="homeBtn" class="hidden" aria-label="Home"><svg class="i" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button>
 <div id="edge"></div>
 <input type="file" id="pick" accept="image/*" multiple class="hidden">
 <script>
@@ -166,6 +174,7 @@ const I={
   minus:'<path d="M5 12h14"/>',
   aL:'<path d="M4 6h16M4 10h10M4 14h16M4 18h10"/>',aC:'<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>',aR:'<path d="M4 6h16M10 10h10M4 14h16M10 18h10"/>',
   front:'<rect x="8" y="8" width="12" height="12"/><path d="M4 16V4h12"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',zin:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M11 8v6M8 11h6"/>',zout:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M8 11h6"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'
 };
 const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 24 24">${I[n]}</svg>`;
@@ -193,7 +202,7 @@ const STYLES={
 const ABG=['#000000','#0f0f12','#1b1714','#14181a','#f4f0ea'];
 const INK=['#ece6dc','#ffffff','#cfc8bc','#a9a196','#1a1a1a'];
 const ACC=['#c9b08a','#e8e2d6','#a7b8c8','#c99a8a','#9fb39a','#d4a24c'];
-const DEF={style:'classic',ts:1,abg:'#000000',aink:'#ece6dc',accent:'#c9b08a',gap:'thin',shape:'square'};
+const DEF={editOn:false,style:'classic',ts:1,abg:'#000000',aink:'#ece6dc',accent:'#c9b08a',gap:'thin',shape:'square'};
 let S={v:2,settings:{...DEF},albums:[]};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const save=()=>put('kv','state',JSON.stringify(S)).catch(()=>toast('Could not save on this device'));
@@ -215,6 +224,7 @@ const shrink=file=>new Promise(res=>{
   im.onerror=()=>{URL.revokeObjectURL(u);res({blob:file,ar:1.5})};im.src=u});
 let pickCb=null;
 const pick=(multiple,cb)=>{const p=$('#pick');p.multiple=multiple;p.value='';pickCb=cb;p.click()};
+$('#homeBtn').onclick=()=>{closeDrawer();closeSheet();location.replace('#')};
 $('#pick').addEventListener('change',async e=>{
   const files=[...e.target.files];if(!files.length||!pickCb)return;
   toast(files.length>1?`Adding ${files.length} photos…`:'Adding photo…');
@@ -251,6 +261,44 @@ const applyStyle=()=>{
   r.setProperty('--r',s.shape==='round'?'12px':'2px');
   r.setProperty('--gap',{none:'0px',thin:'2px',wide:'10px'}[s.gap]||'2px');
 };
+
+const STYLE_KEYS=['--hf','--hw','--bf','--bw'];
+const albumStyle=()=>{const el=$('#album').style;const st=cur&&cur.style&&STYLES[cur.style];
+  if(!st){STYLE_KEYS.forEach(k=>el.removeProperty(k));return}
+  el.setProperty('--hf',`'${st.hf}',Georgia,serif`);el.setProperty('--hw',st.hw);el.setProperty('--bf',`'${st.bf}',system-ui,sans-serif`);el.setProperty('--bw',st.bw)};
+const designSheet=()=>{const a=cur;
+  const opt=(k,st)=>`<button data-v="${k}" class="${(a.style||'')===k?'on':''}">${st?`<b style="font-family:'${st.hf}';font-weight:${st.hw}">${esc(a.title)}</b><small style="font-family:'${st.bf}';font-weight:${st.bw}">${st.n} · We walked down to the harbour at dawn.</small>`:`<b style="font-family:var(--hf)">Same as all albums</b><small>Uses the default from Customize</small>`}</button>`;
+  sheet(`<h4>Font for this album</h4><div class="styles">${opt('',null)}${Object.entries(STYLES).map(([k,st])=>opt(k,st)).join('')}</div>
+  <div class="row"><button class="btn pri" data-x>Done</button></div>`,el=>{
+    el.querySelector('.styles').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;a.style=b.dataset.v||undefined;
+      el.querySelectorAll('.styles button').forEach(x=>x.classList.toggle('on',x===b));save();albumStyle();setTimeout(fitCanvas,250)})})};
+
+/* zoom while editing: the canvas is laid out in width units, so scaling its width scales everything */
+let zoom=1;
+const baseW=()=>Math.min(innerWidth-2*Math.max(innerWidth*.04,16),1040);
+const applyZoom=(z,mx,my)=>{
+  const w=$('#album .cwrap'),c=cv();if(!w)return;const al=$('#album');
+  mx=mx??innerWidth/2;my=my??innerHeight/2;
+  const r0=c.getBoundingClientRect(),u0=r0.width/100,ux=(mx-r0.left)/u0,uy=(my-r0.top)/u0;
+  zoom=clamp(z,.4,2.5);const bw=baseW(),W=bw*zoom;
+  w.style.width=W+'px';w.style.marginLeft=Math.max(16,(innerWidth-W)/2)+'px';w.style.marginRight=(W>innerWidth-32?16:0)+'px';
+  const r1=c.getBoundingClientRect(),u1=r1.width/100;
+  al.scrollLeft+=r1.left+ux*u1-mx;al.scrollTop+=r1.top+uy*u1-my;
+  const zl=$('.dock .zl');if(zl)zl.textContent=Math.round(zoom*100)+'%';
+};
+const resetZoom=()=>{zoom=1;const w=$('#album .cwrap');if(w){w.style.width='';w.style.marginLeft='';w.style.marginRight=''}$('#album').scrollLeft=0};
+let zp=null;
+$('#album').addEventListener('touchstart',e=>{
+  if(!edit||e.touches.length!==2)return;const [a,b]=e.touches;
+  if(a.target.closest('.el')||b.target.closest('.el'))return;
+  zp={d0:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),z0:zoom};pts.clear();drag=null;
+},{passive:false});
+$('#album').addEventListener('touchmove',e=>{
+  if(!zp||e.touches.length!==2)return;e.preventDefault();const [a,b]=e.touches;
+  applyZoom(zp.z0*Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)/zp.d0,(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2);
+},{passive:false});
+$('#album').addEventListener('touchend',e=>{if(e.touches.length<2)zp=null});
+document.addEventListener('gesturestart',e=>{if(edit)e.preventDefault()});
 
 /* ---------- home (cover wall, no text) ---------- */
 let arrange=false;
@@ -319,7 +367,7 @@ const renderAlbum=async()=>{
   let h=`<header class="hero"><h1>${esc(a.title)}</h1>${a.sub?`<p>${esc(a.sub)}</p>`:''}<div class="rule"></div></header><div class="cwrap"><div class="canvas">`;
   for(const [i,e] of a.els.entries())h+=elHTML(e,i,e.type==='photo'?await imgURL(e.img):'');
   if(!a.els.length)h+=`<p class="aempty" style="top:4cqw">This album is empty. Swipe in from the left edge to add photos and text.</p>`;
-  h+=`</div></div>`;el.innerHTML=h;el.scrollTop=y0;
+  h+=`</div></div>`;const x0=el.scrollLeft;el.innerHTML=h;albumStyle();if(edit&&zoom!==1)applyZoom(zoom);el.scrollTop=y0;el.scrollLeft=x0;
   fitCanvas();
   io&&io.disconnect();io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('seen');io.unobserve(x.target)}}),{threshold:.08});
   el.querySelectorAll('.fade').forEach(n=>edit?n.classList.add('seen'):io.observe(n));
@@ -418,7 +466,7 @@ const textSheet=(e,isNew)=>sheet(`<h4>${isNew?'New text':'Edit text'}</h4>
   el.querySelector('#ok').onclick=()=>{e.title=el.querySelector('#it').value.trim();e.text=el.querySelector('#ix').value.trim();
     if(isNew){cur.els.push(e);sel=cur.els.length-1}save();closeSheet();if(!edit)setEdit(true);else renderAlbum();
     if(isNew)setTimeout(()=>{const n=cv().querySelector(`.el[data-i="${sel}"]`);n&&n.scrollIntoView({behavior:'smooth',block:'center'})},120)}});
-const setEdit=on=>{edit=on;if(!on)sel=-1;document.body.classList.toggle('edit',on);renderAlbum();if(on&&!localStorage.getItem('hintEdit')){toast('Drag to move. Pull the gold dots or pinch to resize. Things snap to the centre.',4200);try{localStorage.setItem('hintEdit','1')}catch(_){}}};
+const setEdit=on=>{edit=on;S.settings.editOn=on;save();if(!on){sel=-1;resetZoom()}document.body.classList.toggle('edit',on);renderAlbum();if(on&&!localStorage.getItem('hintEdit')){toast('Drag to move. Pull the gold dots or pinch to resize. Things snap to the centre.',4200);try{localStorage.setItem('hintEdit','1')}catch(_){}}};
 const act=a=>{const e=cur.els[sel];if(!e&&!['photos','text','done'].includes(a))return;
   const n=cv().querySelector(`.el[data-i="${sel}"]`);
   if(a==='photos')return addPhotos();if(a==='text')return addText();if(a==='done')return setEdit(false);
@@ -442,37 +490,37 @@ const renderDock=()=>{
     const e=cur.els[sel];
     if(e){h=`<button data-a="center">${ic('center')}Centre</button><button data-a="smaller" aria-label="Smaller">${ic('minus')}</button><button data-a="bigger" aria-label="Bigger">${ic('plus')}</button>`+
       (e.type==='text'?`<button data-a="align" aria-label="Alignment">${ic(e.al==='c'?'aC':e.al==='r'?'aR':'aL')}</button><button data-a="edit">${ic('pen')}Edit text</button>`:'')+
-      `<button data-a="front" aria-label="Bring to front">${ic('front')}</button><button data-a="del" aria-label="Remove">${ic('trash')}</button><span class="sep"></span><button data-a="desel" aria-label="Deselect">${ic('check')}</button>`}
-    else h=`<button data-a="photos">${ic('photo')}Photos</button><button data-a="text">${ic('text')}Text</button><span class="sep"></span><button class="pri" data-a="done">${ic('check')}Done</button>`;
+      `<button data-a="front" aria-label="Bring to front">${ic('front')}</button><button data-a="del" aria-label="Remove">${ic('trash')}</button><span class="sep"></span><button data-a="desel" aria-label="Deselect">${ic('x')}</button>`}
+    else h=`<button data-a="done" role="switch" aria-checked="true">Edit <span class="swt on"></span></button><span class="sep"></span><button data-a="photos">${ic('photo')}Photos</button><button data-a="text">${ic('text')}Text</button><span class="sep"></span><button data-a="zout" aria-label="Zoom out">${ic('zout')}</button><button class="zl" data-a="z1" aria-label="Reset zoom">${Math.round(zoom*100)}%</button><button data-a="zin" aria-label="Zoom in">${ic('zin')}</button>`;
   }else if(!cur&&arrange)h=`<button class="pri" data-a="arrdone">${ic('check')}Done</button>`;
   if(!h)return;
   d=document.createElement('div');d.className='dock';d.innerHTML=h;document.body.appendChild(d);
   d.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const a=b.dataset.a;
-    if(a==='desel')return select(-1);if(a==='arrdone'){arrange=false;return renderHome()}act(a)};
+    if(a==='desel')return select(-1);if(a==='zin')return applyZoom(zoom*1.25);if(a==='zout')return applyZoom(zoom/1.25);if(a==='z1')return applyZoom(1);if(a==='arrdone'){arrange=false;return renderHome()}act(a)};
 };
 
 /* ---------- routing ---------- */
 const route=async()=>{
   const m=location.hash.match(/^#a-(.+)$/);const a=m&&S.albums.find(x=>x.id===m[1]);
-  if(a){if(cur!==a){cur=a;edit=false;sel=-1;document.body.classList.remove('edit');$('#album').scrollTop=0}arrange=false;document.body.classList.remove('arrange');
-    $('#album').classList.remove('hidden');document.body.style.overflow='hidden';await renderAlbum()}
-  else{cur=null;edit=false;document.body.classList.remove('edit');$('#album').classList.add('hidden');$('#album').innerHTML='';document.body.style.overflow='';renderDock()}
+  if(a){if(cur!==a){cur=a;edit=!!S.settings.editOn;sel=-1;zoom=1;document.body.classList.toggle('edit',edit);$('#album').scrollTop=0;$('#album').scrollLeft=0}arrange=false;document.body.classList.remove('arrange');
+    $('#album').classList.remove('hidden');$('#homeBtn').classList.remove('hidden');document.body.style.overflow='hidden';await renderAlbum()}
+  else{cur=null;edit=false;zoom=1;document.body.classList.remove('edit');$('#album').classList.add('hidden');$('#homeBtn').classList.add('hidden');$('#album').innerHTML='';document.body.style.overflow='';renderDock()}
 };
 addEventListener('hashchange',route);
-let rsT;addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(()=>cur&&fitCanvas(),150)});
+let rsT;addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(()=>{if(!cur)return;if(edit&&zoom!==1)applyZoom(zoom);fitCanvas()},150)});
 
 /* ---------- drawer, opened by swiping in from the left ---------- */
 const openDrawer=()=>{
   if($('#drawer')||$('.sheet'))return;
   const items=cur?[
     ['home','Home','home'],['sep'],
-    [edit?'check':'layout',edit?'Finish editing':'Edit layout','edit'],['photo','Add photos','photos'],['text','Add text','text'],['sep'],
-    ['info','Album name and cover','meta'],['brush','Customize','custom']
+    ['layout','Edit mode','edit'],['photo','Add photos','photos'],['text','Add text','text'],['sep'],
+    ['info','Album name and cover','meta'],['text','Font for this album','design'],['brush','Customize','custom']
   ]:[
     ['grid',arrange?'Finish arranging':'Arrange covers','arrange'],['plus','New album','new'],['sep'],['brush','Customize','custom']];
   const v=document.createElement('div');v.id='veil';
   const d=document.createElement('aside');d.id='drawer';
-  d.innerHTML=`<div class="dh">${cur?esc(cur.title):'Albums'}</div>`+items.map(([i,l,a])=>i==='sep'?'<hr>':`<button data-a="${a}">${ic(i)}${l}</button>`).join('');
+  d.innerHTML=`<div class="dh">${cur?esc(cur.title):'Albums'}</div>`+items.map(([i,l,a])=>i==='sep'?'<hr>':`<button data-a="${a}">${ic(i)}${l}${a==='edit'?`<span class="swt${edit?' on':''}"></span>`:''}</button>`).join('');
   document.body.append(v,d);requestAnimationFrame(()=>d.classList.add('open'));
   v.onclick=closeDrawer;
   d.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;closeDrawer();
@@ -480,7 +528,7 @@ const openDrawer=()=>{
     if(a==='edit')setEdit(!edit);
     if(a==='photos')addPhotos();
     if(a==='text')addText();
-    if(a==='meta')tileSheet(cur);
+    if(a==='meta')tileSheet(cur);if(a==='design')designSheet();
     if(a==='custom')settings();
     if(a==='arrange'){arrange=!arrange;renderHome()}
     if(a==='new')newAlbum();
@@ -521,7 +569,7 @@ const settings=()=>{
   const styles=`<div class="styles" data-k="style">${Object.entries(STYLES).map(([k,st])=>`<button data-v="${k}" class="${s.style===k?'on':''}">
     <b style="font-family:'${st.hf}';font-weight:${st.hw}">Summer in Lisbon</b><small style="font-family:'${st.bf}';font-weight:${st.bw}">${st.n} · We walked down to the harbour at dawn.</small></button>`).join('')}</div>`;
   sheet(`<h4>Customize</h4>
-    <h5>Text style</h5>${styles}
+    <h5>Text style for all albums</h5>${styles}<p class="note">Each album can have its own font: open the album, swipe in from the left, then choose Font for this album.</p>
     <h5>Text size</h5><input type="range" min="0.8" max="1.4" step="0.05" value="${s.ts}" id="ts" aria-label="Text size">
     <h5>Album background</h5>${swatch('abg',ABG)}
     <h5>Album text colour</h5>${swatch('aink',INK)}
