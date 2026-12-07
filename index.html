@@ -3,397 +3,555 @@
 <head>
 <meta charset="utf-8">
 <title>Albums</title>
-<meta name="claude:search" content="A minimalist photo album app for the iPad. A home screen of six square album covers opens into dark album pages where photos sit beside short written stories, like a quiet travel journal. Fonts, colours, layout and album topics can be customised.">
+<meta name="claude:search" content="A minimalist photo album app for the iPad. The home screen is six full-bleed photo covers with no text; each opens a dark album page where photos and short stories can be moved, resized and centred freely. A menu slides in from the left edge for editing and styling.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Albums">
-<meta name="theme-color" content="#0a0a0a">
+<meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Playfair+Display:ital,wght@0,400;1,400&family=DM+Serif+Display:ital@0;1&family=Josefin+Sans:wght@300;400&family=Inter:wght@300;400;500&family=EB+Garamond:ital@0;1&family=Jost:wght@300;400&family=Caveat&display=swap" rel="stylesheet">
+<link rel="icon" href="icon-512.png">
 <style>
 /*
-VOICE: quiet, tender, gallery-like; few words, lots of air.
-IDEA: a hand-bound photo book: a cover shelf on the home screen, black pages inside.
-PICTURE: the person's own photos, square covers and large prints with captions beside them.
-COLOUR and TYPE: near-black and warm paper white, one soft gold accent; serif display + light sans, all swappable.
-LAYOUT: two-column cover grid; album pages alternate photo and text, stacked option for phones.
+VOICE: quiet and gallery-like; no words on the cover wall, words only inside albums.
+IDEA: a photo book: a wall of six prints, black pages you lay out by hand.
+PICTURE: the person's own photos, full bleed.
+COLOUR and TYPE: black, warm white, one soft gold accent; bundled serif + light sans pairings.
+LAYOUT: cover wall fills the screen (2x3 portrait, 3x2 landscape); album is a free canvas in width units.
 */
+@font-face{font-family:'Cormorant Garamond';src:url(fonts/cormorant-garamond-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Cormorant Garamond';src:url(fonts/cormorant-garamond-latin-500-normal.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:'Cormorant Garamond';src:url(fonts/cormorant-garamond-latin-400-italic.woff2) format('woff2');font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:'Playfair Display';src:url(fonts/playfair-display-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Playfair Display';src:url(fonts/playfair-display-latin-400-italic.woff2) format('woff2');font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:'EB Garamond';src:url(fonts/eb-garamond-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'EB Garamond';src:url(fonts/eb-garamond-latin-400-italic.woff2) format('woff2');font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:'Jost';src:url(fonts/jost-latin-300-normal.woff2) format('woff2');font-weight:300;font-display:swap}
+@font-face{font-family:'Jost';src:url(fonts/jost-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Inter';src:url(fonts/inter-latin-300-normal.woff2) format('woff2');font-weight:300;font-display:swap}
+@font-face{font-family:'Inter';src:url(fonts/inter-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Inter';src:url(fonts/inter-latin-500-normal.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:'Caveat';src:url(fonts/caveat-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Josefin Sans';src:url(fonts/josefin-sans-latin-300-normal.woff2) format('woff2');font-weight:300;font-display:swap}
+
 :root{
-  --hf:'Cormorant Garamond',Georgia,serif; --bf:'Inter',system-ui,sans-serif;
-  --home-bg:#0d0d0d; --home-ink:#efeae2;
-  --abg:#000; --aink:#ece6dc; --accent:#c9b08a; --ts:1;
-  --tile-r:2px;
-  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+  --hf:'Cormorant Garamond',Georgia,serif;--hw:500;--bf:'Inter',system-ui,sans-serif;--bw:300;
+  --abg:#000;--aink:#ece6dc;--accent:#c9b08a;--ts:1;--r:2px;--gap:2px;
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
   color-scheme:dark;
 }
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%}
-body{background:var(--home-bg);color:var(--home-ink);font:300 16px/1.6 var(--bf);overflow-x:clip;-webkit-font-smoothing:antialiased}
+html,body{margin:0;height:100%;background:#000}
+body{color:#eee;font:300 16px/1.6 'Inter',system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button,input,select,textarea{font:inherit;color:inherit}
+input,textarea{-webkit-user-select:text;user-select:text}
 button{cursor:pointer;background:none;border:0;padding:0}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:1px solid var(--accent);outline-offset:3px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:1px solid var(--accent);outline-offset:3px}
 .hidden{display:none!important}
+svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
-/* home */
-#home{min-height:100%;padding:calc(var(--sat) + 28px) max(6vw,20px) calc(var(--sab) + 48px);max-width:1180px;margin:0 auto}
-@media(min-width:700px){#home{padding-top:calc(var(--sat) + 56px)}.top{margin-bottom:52px}.brand h1{font-size:clamp(56px,7vw,84px)}.brand p{font-size:calc(15px * var(--ts))}}
-.top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:36px}
-.brand h1{font:400 clamp(40px,11vw,60px)/1.02 var(--hf);margin:0;letter-spacing:-.01em;text-wrap:balance}
-.brand p{margin:10px 0 0;font-size:calc(13px * var(--ts));opacity:.55;letter-spacing:.02em}
-.icons{display:flex;gap:4px;padding-top:6px}
-.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;opacity:.8}
-.ib:hover,.ib.on{opacity:1;background:rgba(255,255,255,.07)}
-.ib svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.3}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 16px}
-@media(min-width:640px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 28px}.tile .nm{font-size:calc(24px * var(--ts))}.tile .ct{font-size:13px}}
-/* iPad landscape: keep all six covers on one screen */
-@media(min-width:1000px) and (orientation:landscape){.grid{max-width:calc((100vh - 300px) * 1.62);margin-inline:auto;gap:34px 30px}.top{max-width:calc((100vh - 300px) * 1.62);margin-inline:auto}}
-.tile{position:relative;display:block;text-align:left;width:100%;animation:rise .7s both}
-.tile .sq{aspect-ratio:1;border-radius:var(--tile-r);overflow:hidden;background:#1a1a1a;position:relative}
-.tile img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .9s cubic-bezier(.2,.7,.2,1)}
-.tile:hover img{transform:scale(1.04)}
-.tile .nm{display:block;margin-top:10px;font:400 calc(19px * var(--ts))/1.2 var(--hf)}
-.tile .ct{display:block;font-size:12px;opacity:.45;margin-top:2px}
-.tile.empty .sq{background:transparent;border:1px solid rgba(255,255,255,.14);display:grid;place-items:center}
-.tile.empty .sq span{font:300 34px/1 var(--bf);opacity:.35}
-.tile .ed{position:absolute;inset:auto 6px 6px auto;display:flex;gap:6px}
-.chip{height:34px;padding:0 12px;border-radius:17px;background:rgba(0,0,0,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:12px;color:#fff;border:1px solid rgba(255,255,255,.15)}
-.foot{margin-top:44px;font-size:12px;opacity:.4;text-align:center}
-@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+/* cover wall */
+#home{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:calc((100dvh - 2*var(--gap))/3);gap:var(--gap);min-height:100dvh;background:#000}
+@media(orientation:landscape){#home{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:calc((100dvh - var(--gap))/2)}}
+.tile{position:relative;overflow:hidden;background:#0c0c0c;display:block;width:100%;height:100%;animation:in .8s both}
+img{-webkit-user-drag:none}
+.tile img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 1.2s cubic-bezier(.2,.7,.2,1),filter .4s}
+.tile:active img{transform:scale(1.03)}
+.tile.empty{display:grid;place-items:center;color:rgba(255,255,255,.22)}
+.tile.empty svg{width:34px;height:34px;stroke-width:1}
+body.arrange .tile{outline:1px solid rgba(255,255,255,.35);outline-offset:-10px}
+body.arrange .tile img{filter:brightness(.7)}
+.tile .badge{position:absolute;top:16px;right:16px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff}
+@keyframes in{from{opacity:0}}
+#edge{position:fixed;left:0;top:50%;width:3px;height:56px;margin-top:-28px;border-radius:0 3px 3px 0;background:rgba(255,255,255,.22);z-index:20;pointer-events:none;transition:opacity .4s}
 
 /* album */
-#album{position:fixed;inset:0;background:var(--abg);color:var(--aink);overflow-y:auto;-webkit-overflow-scrolling:touch;z-index:10;animation:fade .45s both}
-@keyframes fade{from{opacity:0}}
-.abar{position:sticky;top:0;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:calc(var(--sat) + 6px) 10px 6px;background:linear-gradient(var(--abg) 30%,transparent)}
-.hero{padding:24px max(6vw,22px) 10px;max-width:1180px;margin:0 auto}
-.hero h2{font:400 clamp(38px,10vw,72px)/1.02 var(--hf);margin:0;text-wrap:balance}
-.hero p{margin:12px 0 0;color:var(--accent);font-size:calc(14px * var(--ts));letter-spacing:.03em}
-.cover{margin:28px auto 0;max-width:1180px;padding:0 max(6vw,22px)}
-.cover img{width:100%;max-height:72vh;object-fit:cover;display:block;border-radius:var(--tile-r)}
-.items{max-width:1180px;margin:0 auto;padding:40px max(6vw,22px) calc(var(--sab) + 120px)}
-.it{margin:0 0 clamp(56px,12vw,110px);opacity:0;transform:translateY(18px);transition:opacity .9s,transform .9s cubic-bezier(.2,.7,.2,1)}
-.it.seen{opacity:1;transform:none}
-.ph{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(14px,4vw,40px);align-items:center}
-.ph.rev .pic{order:2}
-.pic img{width:100%;display:block;border-radius:var(--tile-r);cursor:zoom-in}
-.cap{font:300 calc(15px * var(--ts))/1.65 var(--bf);white-space:pre-wrap;overflow-wrap:anywhere}
-.cap .t{display:block;font:400 calc(21px * var(--ts))/1.2 var(--hf);margin-bottom:8px;white-space:normal}
-.cap:empty{display:none}
-@media(max-width:520px){.ph{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.cap{font-size:calc(13.5px * var(--ts))}.cap .t{font-size:calc(18px * var(--ts))}}
-@media(min-width:768px){.cap{font-size:calc(17px * var(--ts));line-height:1.75;max-width:440px}.cap .t{font-size:calc(28px * var(--ts));margin-bottom:12px}.ph{gap:56px}.hero{padding-top:40px}.hero p{font-size:calc(16px * var(--ts))}.tx h3{font-size:calc(38px * var(--ts))}.tx div.b{font-size:calc(17.5px * var(--ts))}.abar{padding-inline:24px}}
-.ph.solo{grid-template-columns:minmax(0,1fr)}.ph.solo .pic{width:min(100%,820px);margin-inline:auto}
-body.stack .ph{grid-template-columns:1fr}
-body.stack .pic{max-width:900px;margin-inline:auto;width:100%}body.stack .cap{margin-inline:auto}
-body.stack .ph.rev .pic{order:0}
-body.stack .cap{max-width:560px;font-size:calc(15px * var(--ts))}
-.tx{max-width:560px;margin-inline:auto;text-align:center}
-.tx h3{font:400 calc(30px * var(--ts))/1.15 var(--hf);margin:0 0 14px;text-wrap:balance}
-.tx .rule{width:36px;height:1px;background:var(--accent);margin:0 auto 18px}
-.tx div.b{font-size:calc(15.5px * var(--ts));line-height:1.75;white-space:pre-wrap;opacity:.88}
-.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.tools .chip{background:rgba(255,255,255,.08)}
-.aempty{text-align:center;opacity:.55;padding:40px 0;font-size:15px}
-.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 18px);display:flex;gap:8px;z-index:12;padding:6px;border-radius:30px;background:rgba(30,30,30,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.1)}
-.dock button{height:44px;padding:0 18px;border-radius:22px;font-size:14px;color:#fff}
-.dock button.pri{background:var(--accent);color:#111;font-weight:400}
-
-/* lightbox */
-#lb{position:fixed;inset:0;background:#000;z-index:30;display:grid;place-items:center;animation:fade .3s both}
+#album{position:fixed;inset:0;background:var(--abg);color:var(--aink);overflow-y:auto;-webkit-overflow-scrolling:touch;z-index:10;animation:in .5s both}
+.hero{text-align:center;padding:calc(var(--sat) + clamp(56px,9vh,110px)) 8vw 0}
+.hero h1{font:var(--hw) calc(clamp(42px,7vw,80px) * var(--ts))/1.04 var(--hf);margin:0;text-wrap:balance}
+.hero p{margin:14px 0 0;color:var(--accent);font:var(--bw) calc(16px * var(--ts))/1.4 var(--bf);letter-spacing:.06em}
+.hero .rule{width:40px;height:1px;background:var(--accent);margin:26px auto 0;opacity:.7}
+.cwrap{container-type:inline-size;width:min(100% - 2*max(4vw,16px),1040px);margin:clamp(36px,6vh,70px) auto 0;padding-bottom:calc(var(--sab) + 40px)}
+.canvas{position:relative}
+.el{position:absolute}
+.el.p img{width:100%;height:auto;display:block;border-radius:var(--r);pointer-events:none;-webkit-user-drag:none}
+.el.t{font:var(--bw) calc(2.05cqw * var(--f,1) * var(--ts))/1.7 var(--bf);white-space:pre-wrap;overflow-wrap:anywhere}
+.el.t h3{font:var(--hw) 1.75em/1.12 var(--hf);margin:0 0 .45em;white-space:normal;text-wrap:balance}
+.el.t.c{text-align:center}.el.t.r{text-align:right}
+.el.t:empty::before{content:'Text';opacity:.3}
+.el.t .ph{opacity:.35}
+.fade{opacity:0;transform:translateY(14px);transition:opacity 1s,transform 1s cubic-bezier(.2,.7,.2,1)}
+.fade.seen{opacity:1;transform:none}
+body.edit .el{touch-action:none;cursor:grab}
+body.edit .el::after{content:'';position:absolute;inset:-6px;border:1px dashed rgba(255,255,255,.18);border-radius:4px;pointer-events:none}
+body.edit .el.sel::after{border:1px solid var(--accent)}
+.rs{position:absolute;right:-17px;bottom:-17px;width:34px;height:34px;border-radius:50%;background:var(--accent);border:3px solid var(--abg);touch-action:none;z-index:2;cursor:nwse-resize}
+.rs.l{right:auto;left:-17px;cursor:nesw-resize}
+.gv,.gh{position:absolute;pointer-events:none;z-index:3}
+.gv{top:-100vh;bottom:-100vh;width:0;border-left:1px solid rgba(255,255,255,.4)}
+.gh{left:-50vw;right:-50vw;height:0;border-top:1px solid rgba(255,255,255,.4)}
+.gv.mid{border-left:1px solid var(--accent)}
+.aempty{position:absolute;left:0;right:0;text-align:center;opacity:.45;font-size:15px}
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 18px);display:flex;gap:4px;z-index:12;padding:6px;border-radius:32px;background:rgba(28,28,28,.86);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.1);max-width:calc(100vw - 24px);overflow-x:auto;font-family:'Inter',sans-serif}
+.dock button{height:46px;min-width:46px;padding:0 15px;border-radius:23px;font-size:14px;color:#fff;display:flex;align-items:center;gap:7px;white-space:nowrap;flex:none}
+.dock button:active{background:rgba(255,255,255,.1)}
+.dock button.pri{background:var(--accent);color:#111}
+.dock .sep{width:1px;background:rgba(255,255,255,.12);margin:8px 2px;flex:none}
+.dock svg.i{width:20px;height:20px}
+#lb{position:fixed;inset:0;background:#000;z-index:30;display:grid;place-items:center;animation:in .3s both}
 #lb img{max-width:100vw;max-height:100vh;object-fit:contain}
 
+/* drawer */
+#veil{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:40;animation:in .25s both}
+#drawer{position:fixed;top:0;bottom:0;left:0;width:min(340px,82vw);z-index:41;background:rgba(20,20,20,.92);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-right:1px solid rgba(255,255,255,.08);padding:calc(var(--sat) + 34px) 14px calc(var(--sab) + 24px);transform:translateX(-102%);transition:transform .38s cubic-bezier(.2,.8,.2,1);font-family:'Inter',sans-serif;overflow-y:auto}
+#drawer.open{transform:none}
+#drawer .dh{font:500 26px/1.1 'Cormorant Garamond',serif;padding:0 12px 18px;color:#f2ece2}
+#drawer button{display:flex;align-items:center;gap:14px;width:100%;height:52px;padding:0 12px;border-radius:12px;font-size:16px;color:#eee;text-align:left}
+#drawer button:active,#drawer button:hover{background:rgba(255,255,255,.07)}
+#drawer hr{border:0;border-top:1px solid rgba(255,255,255,.08);margin:10px 12px}
+
 /* sheet */
-#veil{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;animation:fade .25s both}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-height:88vh;overflow-y:auto;background:#161616;color:#eee;border-radius:18px 18px 0 0;padding:10px 22px calc(var(--sab) + 26px);animation:up .35s cubic-bezier(.2,.8,.2,1) both;max-width:640px;margin:0 auto;font-family:'Inter',system-ui,sans-serif}
-@keyframes up{from{transform:translateY(40px);opacity:0}}
-@media(min-width:700px){.sheet{left:50%;right:auto;bottom:auto;top:50%;width:560px;transform:translate(-50%,-50%);border-radius:18px;max-height:84vh;padding:18px 30px 30px;animation:fade .25s both}.grab{display:none}}
-.grab{width:38px;height:4px;border-radius:2px;background:#444;margin:0 auto 14px}
-.sheet h4{font:400 24px/1.2 'Cormorant Garamond',serif;margin:4px 0 16px}
+#sveil{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;animation:in .25s both}
+.sheet{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:51;width:min(560px,calc(100vw - 32px));max-height:86vh;overflow-y:auto;background:#161616;color:#eee;border-radius:18px;padding:22px 28px 26px;animation:in .25s both;font-family:'Inter',system-ui,sans-serif}
+.sheet h4{font:500 26px/1.2 'Cormorant Garamond',serif;margin:2px 0 16px}
 .sheet h5{font-size:12px;font-weight:500;opacity:.5;margin:26px 0 10px;letter-spacing:.04em}
 .sheet label{display:block;font-size:13px;opacity:.75;margin:14px 0 6px}
-.sheet input[type=text],.sheet textarea,.sheet select{width:100%;font-size:16px;background:#222;border:1px solid #333;border-radius:10px;padding:11px 12px;color:#eee}
-.sheet textarea{min-height:130px;resize:vertical;line-height:1.5}
+.sheet input[type=text],.sheet textarea{width:100%;font-size:16px;background:#222;border:1px solid #333;border-radius:10px;padding:11px 12px;color:#eee}
+.sheet textarea{min-height:150px;resize:vertical;line-height:1.5}
 .row{display:flex;gap:10px;margin-top:22px}
 .btn{flex:1;height:46px;border-radius:12px;background:#262626;font-size:15px}
 .btn.pri{background:var(--accent);color:#111}
 .btn.del{color:#ff8a80}
 .seg{display:flex;background:#222;border-radius:10px;padding:3px;gap:3px}
-.seg button{flex:1;height:38px;border-radius:8px;font-size:13px;opacity:.7}
+.seg button{flex:1;height:40px;border-radius:8px;font-size:13px;opacity:.7;display:grid;place-items:center}
 .seg button.on{background:#3a3a3a;opacity:1}
 .sw{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.sw button{width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.18)}
+.sw button{width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.18)}
 .sw button.on{outline:2px solid #fff;outline-offset:2px}
-.sw input[type=color]{width:36px;height:36px;border:0;padding:0;background:none;border-radius:50%}
-.fonts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.fonts button{height:52px;border-radius:10px;background:#222;font-size:19px;border:1px solid transparent}
-.fonts button.on{border-color:var(--accent)}
+.sw input[type=color]{width:38px;height:38px;border:0;padding:0;background:none}
+.styles{display:grid;gap:8px}
+.styles button{display:block;text-align:left;padding:14px 16px;border-radius:12px;background:#202020;border:1px solid transparent}
+.styles button.on{border-color:var(--accent)}
+.styles b{display:block;font-size:24px;line-height:1.15;font-weight:inherit}
+.styles small{display:block;font-size:14px;opacity:.7;margin-top:4px}
 input[type=range]{width:100%;accent-color:var(--accent)}
 .list button{display:flex;width:100%;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #262626;font-size:15px;text-align:left}
-.note{font-size:12px;opacity:.5;margin-top:8px;line-height:1.5}
-#toast{position:fixed;left:50%;bottom:calc(var(--sab) + 90px);transform:translateX(-50%);background:#222;color:#eee;padding:10px 16px;border-radius:20px;font-size:13px;z-index:60;animation:fade .3s both}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.it{opacity:1;transform:none}}
+.note{font-size:13px;opacity:.55;margin-top:8px;line-height:1.5}
+#toast{position:fixed;left:50%;bottom:calc(var(--sab) + 96px);transform:translateX(-50%);background:rgba(34,34,34,.95);color:#eee;padding:11px 18px;border-radius:22px;font:400 14px/1.3 'Inter',sans-serif;z-index:60;animation:in .3s both;max-width:calc(100vw - 40px);text-align:center}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.fade{opacity:1;transform:none}}
 </style>
 </head>
 <body>
-<main id="home">
-  <header class="top">
-    <div class="brand"><h1 id="appTitle">Albums</h1><p id="appSub"></p></div>
-    <div class="icons">
-      <button class="ib" id="editHome" aria-label="Arrange albums"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button>
-      <button class="ib" id="openSet" aria-label="Customize"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
-    </div>
-  </header>
-  <section class="grid" id="grid"></section>
-  <p class="foot" id="foot"></p>
-</main>
+<main id="home"></main>
 <div id="album" class="hidden"></div>
+<div id="edge"></div>
 <input type="file" id="pick" accept="image/*" multiple class="hidden">
 <script>
 {
-/* ---------- storage (IndexedDB, falls back to memory) ---------- */
-let db=null; const mem={kv:new Map(),img:new Map()};
-const openDB=()=>new Promise(res=>{
-  try{const r=indexedDB.open('albums',1);
-    r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('img')};
-    r.onsuccess=()=>{db=r.result;res()}; r.onerror=()=>res();
-  }catch(e){res()}
-});
-const tx=(store,mode,fn)=>new Promise((res,rej)=>{
-  if(!db){res(fn(null,store));return}
-  try{const t=db.transaction(store,mode),s=t.objectStore(store);const r=fn(s);
-    t.oncomplete=()=>res(r&&r.result!==undefined?r.result:undefined);t.onerror=()=>rej(t.error);
-  }catch(e){rej(e)}
-});
-const put=(store,k,v)=>db?tx(store,'readwrite',s=>s.put(v,k)):(mem[store].set(k,v),Promise.resolve());
-const get=(store,k)=>db?tx(store,'readonly',s=>s.get(k)):Promise.resolve(mem[store].get(k));
-const del=(store,k)=>db?tx(store,'readwrite',s=>s.delete(k)):(mem[store].delete(k),Promise.resolve());
+/* ---------- icons ---------- */
+const I={
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
+  grid:'<rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/>',
+  brush:'<path d="M14 4l6 6-8 8H6v-6z"/><path d="M12 6l6 6"/>',
+  layout:'<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 10h18M10 10v10"/>',
+  photo:'<rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/>',
+  text:'<path d="M5 6h14M12 6v13M9 19h6"/>',
+  pen:'<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
+  check:'<path d="M5 12l5 5 9-10"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  center:'<path d="M12 3v18M7 8h10M5 13h14M8 18h8"/>',
+  minus:'<path d="M5 12h14"/>',
+  aL:'<path d="M4 6h16M4 10h10M4 14h16M4 18h10"/>',aC:'<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>',aR:'<path d="M4 6h16M10 10h10M4 14h16M10 18h10"/>',
+  front:'<rect x="8" y="8" width="12" height="12"/><path d="M4 16V4h12"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'
+};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 24 24">${I[n]}</svg>`;
+
+/* ---------- storage ---------- */
+let db=null;const mem={kv:new Map(),img:new Map()};
+const openDB=()=>new Promise(res=>{try{const r=indexedDB.open('albums',1);
+  r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('img')};
+  r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>res()}catch(e){res()}});
+const tx=(st,mode,fn)=>new Promise((res,rej)=>{try{const t=db.transaction(st,mode);const r=fn(t.objectStore(st));
+  t.oncomplete=()=>res(r?r.result:undefined);t.onerror=()=>rej(t.error)}catch(e){rej(e)}});
+const put=(st,k,v)=>db?tx(st,'readwrite',s=>s.put(v,k)):(mem[st].set(k,v),Promise.resolve());
+const get=(st,k)=>db?tx(st,'readonly',s=>s.get(k)):Promise.resolve(mem[st].get(k));
+const del=(st,k)=>db?tx(st,'readwrite',s=>s.delete(k)):(mem[st].delete(k),Promise.resolve());
 
 /* ---------- state ---------- */
-const FONTS=[
-  ['Cormorant Garamond','Cormorant'],['Playfair Display','Playfair'],['DM Serif Display','DM Serif'],
-  ['EB Garamond','Garamond'],['Josefin Sans','Josefin'],['Jost','Jost'],['Inter','Inter'],['Caveat','Handwritten']];
-const BODY=[['Inter','Inter'],['Jost','Jost'],['EB Garamond','Garamond'],['Cormorant Garamond','Cormorant'],['Josefin Sans','Josefin']];
+const STYLES={
+  classic:{n:'Classic',hf:'Cormorant Garamond',hw:500,bf:'Inter',bw:300},
+  editorial:{n:'Editorial',hf:'Playfair Display',hw:400,bf:'Inter',bw:300},
+  book:{n:'Book',hf:'EB Garamond',hw:400,bf:'EB Garamond',bw:400},
+  modern:{n:'Modern',hf:'Jost',hw:400,bf:'Jost',bw:300},
+  airy:{n:'Airy',hf:'Josefin Sans',hw:300,bf:'Inter',bw:300},
+  journal:{n:'Journal',hf:'Caveat',hw:400,bf:'EB Garamond',bw:400}
+};
 const ABG=['#000000','#0f0f12','#1b1714','#14181a','#f4f0ea'];
-const INK=['#ece6dc','#ffffff','#d8d2c8','#bfb6a8','#1a1a1a'];
+const INK=['#ece6dc','#ffffff','#cfc8bc','#a9a196','#1a1a1a'];
 const ACC=['#c9b08a','#e8e2d6','#a7b8c8','#c99a8a','#9fb39a','#d4a24c'];
-const HBG=['#0d0d0d','#141414','#1d1a17','#f2eee8'];
-const DEF={title:'Albums',sub:'',hf:'Cormorant Garamond',bf:'Inter',ts:1,abg:'#000000',aink:'#ece6dc',accent:'#c9b08a',hbg:'#0d0d0d',layout:'side',shape:'square'};
-let S={settings:{...DEF},albums:[]};
+const DEF={style:'classic',ts:1,abg:'#000000',aink:'#ece6dc',accent:'#c9b08a',gap:'thin',shape:'square'};
+let S={v:2,settings:{...DEF},albums:[]};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const save=()=>put('kv','state',JSON.stringify(S)).catch(()=>toast('Could not save on this device'));
 const urls=new Map();
 const imgURL=async id=>{if(!id)return'';if(urls.has(id))return urls.get(id);const b=await get('img',id).catch(()=>null);if(!b)return'';const u=URL.createObjectURL(b);urls.set(id,u);return u};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
-const toast=m=>{const o=$('#toast');o&&o.remove();const t=document.createElement('div');t.id='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)};
+const r1=v=>Math.round(v*10)/10;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const toast=(m,ms=2800)=>{const o=$('#toast');o&&o.remove();const t=document.createElement('div');t.id='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),ms)};
 
-/* resize a picked photo to keep storage small */
+const loadDims=src=>new Promise(res=>{const im=new Image();im.onload=()=>res(im.naturalWidth/im.naturalHeight||1.5);im.onerror=()=>res(1.5);im.src=src});
 const shrink=file=>new Promise(res=>{
   const u=URL.createObjectURL(file),im=new Image();
-  im.onload=()=>{const M=2000,k=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight));
+  im.onload=()=>{const M=2200,k=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight));
     const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
     c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
-    c.toBlob(b=>res(b||file),'image/jpeg',.86)};
-  im.onerror=()=>{URL.revokeObjectURL(u);res(file)};im.src=u;
-});
+    c.toBlob(b=>res({blob:b||file,ar:c.width/c.height}),'image/jpeg',.87)};
+  im.onerror=()=>{URL.revokeObjectURL(u);res({blob:file,ar:1.5})};im.src=u});
 let pickCb=null;
 const pick=(multiple,cb)=>{const p=$('#pick');p.multiple=multiple;p.value='';pickCb=cb;p.click()};
 $('#pick').addEventListener('change',async e=>{
   const files=[...e.target.files];if(!files.length||!pickCb)return;
   toast(files.length>1?`Adding ${files.length} photos…`:'Adding photo…');
-  const ids=[];for(const f of files){const id=uid();await put('img',id,await shrink(f));ids.push(id)}
-  pickCb(ids);pickCb=null;
+  const out=[];for(const f of files){const id=uid();const {blob,ar}=await shrink(f);await put('img',id,blob);out.push({id,ar})}
+  const cb=pickCb;pickCb=null;cb(out);
 });
+const imgUsed=(id,except)=>S.albums.some(a=>a.cover===id&&except!=='cover:'+a.id||a.els.some(e=>e.img===id&&e!==except));
+const dropImg=async(id,except)=>{if(id&&!imgUsed(id,except)){await del('img',id).catch(()=>{});urls.delete(id)}};
+
+/* convert albums from the first version (photo + caption list) to the free layout */
+const migrate=async()=>{
+  for(const a of S.albums){
+    if(a.els)continue;a.els=[];let y=2,side=0;
+    for(const it of a.items||[]){
+      if(it.type==='photo'){
+        const ar=await loadDims(await imgURL(it.img));const hasT=it.title||it.text;
+        if(hasT){const left=side++%2===0;const w=56,h=w/ar;
+          a.els.push({id:uid(),type:'photo',img:it.img,ar,x:left?4:40,y,w});
+          a.els.push({id:uid(),type:'text',title:it.title||'',text:it.text||'',x:left?64:4,y:y+Math.max(0,h/2-8),w:32,f:1,al:'l'});
+          y+=h+12;
+        }else{const w=76,h=w/ar;a.els.push({id:uid(),type:'photo',img:it.img,ar,x:12,y,w});y+=h+12}
+      }else{a.els.push({id:uid(),type:'text',title:it.title||'',text:it.text||'',x:18,y,w:64,f:1.1,al:'c'});y+=24}
+    }
+    delete a.items;
+  }
+};
 
 /* ---------- styles ---------- */
 const applyStyle=()=>{
-  const s=S.settings,r=document.documentElement.style;
-  r.setProperty('--hf',`'${s.hf}',Georgia,serif`);r.setProperty('--bf',`'${s.bf}',system-ui,sans-serif`);
+  const s=S.settings,st=STYLES[s.style]||STYLES.classic,r=document.documentElement.style;
+  r.setProperty('--hf',`'${st.hf}',Georgia,serif`);r.setProperty('--hw',st.hw);
+  r.setProperty('--bf',`'${st.bf}',system-ui,sans-serif`);r.setProperty('--bw',st.bw);
   r.setProperty('--ts',s.ts);r.setProperty('--abg',s.abg);r.setProperty('--aink',s.aink);r.setProperty('--accent',s.accent);
-  r.setProperty('--home-bg',s.hbg);
-  const light=s.hbg==='#f2eee8';r.setProperty('--home-ink',light?'#1a1a1a':'#efeae2');
-  r.setProperty('--tile-r',s.shape==='round'?'14px':'2px');
-  document.body.classList.toggle('stack',s.layout==='stack');
-  $('#appTitle').textContent=s.title||'Albums';
-  $('#appSub').textContent=s.sub||'';
+  r.setProperty('--r',s.shape==='round'?'12px':'2px');
+  r.setProperty('--gap',{none:'0px',thin:'2px',wide:'10px'}[s.gap]||'2px');
 };
 
-/* ---------- home ---------- */
-let editHome=false;
+/* ---------- home (cover wall, no text) ---------- */
+let arrange=false;
 const renderHome=async()=>{
-  const g=$('#grid');const n=Math.max(6,S.albums.length+(editHome?1:0));
-  let h='';
+  const n=Math.max(6,Math.ceil(S.albums.length/6)*6);let h='';
   for(let i=0;i<n;i++){
-    const a=S.albums[i];
-    if(!a){h+=`<button class="tile empty" data-new style="animation-delay:${i*60}ms"><div class="sq"><span>+</span></div><span class="nm" style="opacity:.4">New album</span></button>`;continue}
+    const a=S.albums[i];const d=`style="animation-delay:${i*70}ms"`;
+    if(!a){h+=`<button class="tile empty" data-new aria-label="New album" ${d}>${ic('plus')}</button>`;continue}
     const u=await imgURL(a.cover);
-    const cnt=a.items.filter(x=>x.type==='photo').length;
-    h+=`<div class="tile${u?'':' empty'}" style="animation-delay:${i*60}ms"><button data-open="${a.id}" style="width:100%;text-align:left"><div class="sq">${u?`<img src="${u}" alt="">`:'<span>+</span>'}</div>
-      <span class="nm">${esc(a.title)}</span><span class="ct">${cnt?cnt+' photo'+(cnt>1?'s':''):'Empty'}</span></button>
-      ${editHome?`<div class="ed" style="bottom:52px"><button class="chip" data-cover="${a.id}">Cover</button><button class="chip" data-meta="${a.id}">Edit</button></div>`:''}</div>`;
+    h+=`<button class="tile${u?'':' empty'}" data-open="${a.id}" aria-label="${esc(a.title)}" ${d}>${u?`<img src="${u}" alt="" draggable="false">`:ic('photo')}${arrange?`<span class="badge">${ic('pen')}</span>`:''}</button>`;
   }
-  g.innerHTML=h;
-  $('#foot').textContent=editHome?'Tap Cover to choose a picture from your library, Edit to rename or delete.':'';
-  $('#editHome').classList.toggle('on',editHome);
+  $('#home').innerHTML=h;document.body.classList.toggle('arrange',arrange);
+  renderDock();
 };
-$('#grid').addEventListener('click',e=>{
+$('#home').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.new!==undefined)return newAlbum();
-  if(b.dataset.cover)return pick(false,ids=>{const a=S.albums.find(x=>x.id===b.dataset.cover);a.cover=ids[0];save();renderHome()});
-  if(b.dataset.meta)return albumMeta(b.dataset.meta);
-  if(b.dataset.open){
-    const a=S.albums.find(x=>x.id===b.dataset.open);
-    if(!a.cover&&!editHome)return pick(false,ids=>{a.cover=ids[0];save();renderHome()});
-    location.hash='a-'+a.id;
-  }
+  const a=S.albums.find(x=>x.id===b.dataset.open);if(!a)return;
+  if(arrange)return tileSheet(a);
+  if(!a.cover)return pick(false,([p])=>setCover(a,p));
+  location.replace('#a-'+a.id);
 });
-$('#editHome').onclick=()=>{editHome=!editHome;renderHome()};
-$('#openSet').onclick=()=>settings();
+const setCover=async(a,p)=>{const old=a.cover;a.cover=p.id;await dropImg(old,'cover:'+a.id);save();renderHome()};
 
 const newAlbum=()=>sheet(`<h4>New album</h4>
   <label for="nt">Title</label><input type="text" id="nt" placeholder="Summer in Lisbon">
   <label for="ns">Subtitle or date</label><input type="text" id="ns" placeholder="August 2026">
-  <p class="note">Next you choose a cover photo from your library.</p>
+  <p class="note">Next, choose the cover photo from your library. It also becomes the first picture in the album.</p>
   <div class="row"><button class="btn" data-x>Cancel</button><button class="btn pri" id="ok">Choose cover</button></div>`,
   el=>{el.querySelector('#ok').onclick=()=>{
-    const a={id:uid(),title:el.querySelector('#nt').value.trim()||'Untitled',sub:el.querySelector('#ns').value.trim(),cover:'',items:[]};
+    const a={id:uid(),title:el.querySelector('#nt').value.trim()||'Untitled',sub:el.querySelector('#ns').value.trim(),cover:'',els:[]};
     S.albums.push(a);save();closeSheet();renderHome();
-    pick(false,ids=>{a.cover=ids[0];save();renderHome()});
+    pick(false,([p])=>{a.cover=p.id;a.els.push({id:uid(),type:'photo',img:p.id,ar:p.ar,x:8,y:0,w:84});save();renderHome()});
   }});
 
-const albumMeta=id=>{const a=S.albums.find(x=>x.id===id),i=S.albums.indexOf(a);
-  sheet(`<h4>Edit album</h4>
+const tileSheet=a=>sheet(`<h4>${esc(a.title)}</h4>
   <label for="nt">Title</label><input type="text" id="nt" value="${esc(a.title)}">
   <label for="ns">Subtitle or date</label><input type="text" id="ns" value="${esc(a.sub)}">
-  <h5>Position on home screen</h5>
-  <div class="seg"><button id="mvl">Move earlier</button><button id="mvr">Move later</button></div>
-  <div class="row"><button class="btn del" id="rm">Delete</button><button class="btn pri" id="ok">Save</button></div>`,el=>{
-    el.querySelector('#ok').onclick=()=>{a.title=el.querySelector('#nt').value.trim()||'Untitled';a.sub=el.querySelector('#ns').value.trim();save();closeSheet();renderHome();if(cur)renderAlbum()};
-    el.querySelector('#mvl').onclick=()=>{const j=S.albums.indexOf(a);if(j>0){S.albums.splice(j,1);S.albums.splice(j-1,0,a);save();renderHome()}};
-    el.querySelector('#mvr').onclick=()=>{const j=S.albums.indexOf(a);if(j<S.albums.length-1){S.albums.splice(j,1);S.albums.splice(j+1,0,a);save();renderHome()}};
-    el.querySelector('#rm').onclick=()=>confirmSheet(`Delete “${a.title}”?`,'The album and its captions are removed from this app. Your photos in the Photos app are not touched.',async()=>{
-      for(const it of a.items)if(it.img)await del('img',it.img);if(a.cover)await del('img',a.cover);
-      S.albums=S.albums.filter(x=>x!==a);save();if(cur===a)location.hash='';renderHome()});
-  })};
-
-/* ---------- album ---------- */
-let cur=null,editAlbum=false,io=null;
-const renderAlbum=async()=>{
-  const a=cur,el=$('#album');const cu=await imgURL(a.cover);
-  let h=`<div class="abar"><button class="ib" id="back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div style="display:flex;gap:4px"><button class="ib" id="ameta" aria-label="Album details"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
-    <button class="ib${editAlbum?' on':''}" id="aedit" aria-label="Edit album"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button></div></div>
-    <header class="hero"><h2>${esc(a.title)}</h2>${a.sub?`<p>${esc(a.sub)}</p>`:''}</header>
-    ${cu?`<div class="cover"><img src="${cu}" alt=""></div>`:''}<div class="items">`;
-  if(!a.items.length)h+=`<p class="aempty">This album is still empty.<br>Tap the pencil, then add photos and a few words.</p>`;
-  let side=0;
-  for(const [i,it] of a.items.entries()){
-    const tools=editAlbum?`<div class="tools"><button class="chip" data-up="${i}">↑</button><button class="chip" data-dn="${i}">↓</button><button class="chip" data-ed="${i}">${it.type==='photo'?'Write caption':'Edit text'}</button><button class="chip" data-rm="${i}">Remove</button></div>`:'';
-    if(it.type==='photo'){
-      const u=await imgURL(it.img);
-      const t=it.title?`<span class="t">${esc(it.title)}</span>`:'';
-      const solo=!it.title&&!it.text;
-      h+=`<figure class="it" style="margin-inline:0"><div class="ph${solo?' solo':side++%2?' rev':''}"><div class="pic"><img src="${u}" alt="${esc(it.title||'')}" data-lb="${u}" loading="lazy"></div><figcaption class="cap">${t}${esc(it.text||'')}</figcaption></div>${tools}</figure>`;
-    }else{
-      h+=`<section class="it tx">${it.title?`<h3>${esc(it.title)}</h3>`:''}<div class="rule"></div>${it.text?`<div class="b">${esc(it.text)}</div>`:''}${tools}</section>`;
-    }
-  }
-  h+=`</div>`;
-  if(editAlbum)h+=`<div class="dock"><button class="pri" id="addP">+ Photos</button><button id="addT">+ Text</button><button id="done">Done</button></div>`;
-  const y=el.scrollTop;el.innerHTML=h;el.scrollTop=y;
-  io&&io.disconnect();io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('seen');io.unobserve(x.target)}}),{threshold:.12});
-  el.querySelectorAll('.it').forEach(n=>io.observe(n));
-};
-$('#album').addEventListener('click',e=>{
-  const b=e.target.closest('button,[data-lb]');if(!b)return;const a=cur;
-  if(b.id==='back')return location.hash='';
-  if(b.id==='aedit'||b.id==='done'){editAlbum=!editAlbum;return renderAlbum()}
-  if(b.id==='ameta')return albumMeta(a.id);
-  if(b.id==='addP')return pick(true,ids=>{ids.forEach(id=>a.items.push({id:uid(),type:'photo',img:id,title:'',text:''}));save();renderAlbum();renderHome();toast('Added. Tap “Write caption” to add your words.')});
-  if(b.id==='addT')return editItem(null);
-  if(b.dataset.lb&&!editAlbum){const lb=document.createElement('div');lb.id='lb';lb.innerHTML=`<img src="${b.dataset.lb}" alt="">`;lb.onclick=()=>lb.remove();document.body.appendChild(lb);return}
-  const mv=(i,d)=>{const j=i+d;if(j<0||j>=a.items.length)return;[a.items[i],a.items[j]]=[a.items[j],a.items[i]];save();renderAlbum()};
-  if(b.dataset.up)return mv(+b.dataset.up,-1);
-  if(b.dataset.dn)return mv(+b.dataset.dn,1);
-  if(b.dataset.ed)return editItem(+b.dataset.ed);
-  if(b.dataset.rm){const i=+b.dataset.rm;return confirmSheet('Remove this from the album?','The original stays in your Photos app.',async()=>{const it=a.items[i];if(it.img)await del('img',it.img);a.items.splice(i,1);save();renderAlbum();renderHome()})}
+  <h5>Cover</h5><div class="seg"><button id="cv">Choose new cover photo</button></div>
+  <h5>Position</h5><div class="seg"><button id="mvl">Move earlier</button><button id="mvr">Move later</button></div>
+  <div class="row"><button class="btn del" id="rm">Delete album</button><button class="btn pri" id="ok">Save</button></div>`,el=>{
+  const keep=()=>{a.title=el.querySelector('#nt').value.trim()||'Untitled';a.sub=el.querySelector('#ns').value.trim()};
+  el.querySelector('#ok').onclick=()=>{keep();save();closeSheet();renderHome();if(cur===a)renderAlbum()};
+  el.querySelector('#cv').onclick=()=>{keep();closeSheet();pick(false,([p])=>setCover(a,p))};
+  const mv=d=>{const j=S.albums.indexOf(a),k=j+d;if(k<0||k>=S.albums.length)return;S.albums.splice(j,1);S.albums.splice(k,0,a);save();renderHome()};
+  el.querySelector('#mvl').onclick=()=>mv(-1);el.querySelector('#mvr').onclick=()=>mv(1);
+  el.querySelector('#rm').onclick=()=>confirmSheet(`Delete “${a.title}”?`,'The album and its texts are removed from this app. Your Photos library is not touched.',async()=>{
+    const ids=new Set([a.cover,...a.els.map(e=>e.img)].filter(Boolean));S.albums=S.albums.filter(x=>x!==a);
+    for(const id of ids)await dropImg(id);save();if(cur===a)location.replace('#');renderHome()});
 });
-const editItem=i=>{
-  const a=cur,it=i===null?{type:'text',title:'',text:''}:a.items[i];const photo=it.type==='photo';
-  sheet(`<h4>${photo?'Caption':i===null?'New text block':'Edit text'}</h4>
-    <label for="it">${photo?'Short title (optional)':'Heading, for example a day or a place'}</label><input type="text" id="it" value="${esc(it.title)}" placeholder="${photo?'The old harbour':'Day three · Sintra'}">
-    <label for="ix">${photo?'Your words':'Text'}</label><textarea id="ix" placeholder="${photo?'What happened here, what it felt like…':'A few lines to carry the story between photos…'}">${esc(it.text)}</textarea>
-    <div class="row"><button class="btn" data-x>Cancel</button><button class="btn pri" id="ok">Save</button></div>`,el=>{
-    el.querySelector('#ok').onclick=()=>{it.title=el.querySelector('#it').value.trim();it.text=el.querySelector('#ix').value.trim();
-      if(i===null){it.id=uid();a.items.push(it)}save();closeSheet();renderAlbum()};
-  });
+
+/* ---------- album (free canvas, units = % of canvas width) ---------- */
+let cur=null,edit=false,sel=-1,io=null;
+const M=4;
+const cv=()=>$('#album .canvas');
+const U=()=>cv().clientWidth/100;
+const elH=(e,n)=>e.type==='photo'?e.w/(e.ar||1.5):(n?n.offsetHeight/U():8);
+const elHTML=(e,i,u)=>{
+  const pos=`left:${e.x}cqw;top:${e.y}cqw;width:${e.w}cqw`;
+  if(e.type==='photo')return `<div class="el p fade" data-i="${i}" style="${pos}"><img src="${u}" alt="" data-lb="${u}" style="aspect-ratio:${e.ar||1.5}"></div>`;
+  const body=e.title||e.text?`${e.title?`<h3>${esc(e.title)}</h3>`:''}${esc(e.text)}`:'<span class="ph">Tap Edit text</span>';
+  return `<div class="el t fade ${e.al||'l'}" data-i="${i}" style="${pos};--f:${e.f||1}">${body}</div>`;
+};
+const renderAlbum=async()=>{
+  const a=cur,el=$('#album');const y0=el.scrollTop;
+  let h=`<header class="hero"><h1>${esc(a.title)}</h1>${a.sub?`<p>${esc(a.sub)}</p>`:''}<div class="rule"></div></header><div class="cwrap"><div class="canvas">`;
+  for(const [i,e] of a.els.entries())h+=elHTML(e,i,e.type==='photo'?await imgURL(e.img):'');
+  if(!a.els.length)h+=`<p class="aempty" style="top:4cqw">This album is empty. Swipe in from the left edge to add photos and text.</p>`;
+  h+=`</div></div>`;el.innerHTML=h;el.scrollTop=y0;
+  fitCanvas();
+  io&&io.disconnect();io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('seen');io.unobserve(x.target)}}),{threshold:.08});
+  el.querySelectorAll('.fade').forEach(n=>edit?n.classList.add('seen'):io.observe(n));
+  if(sel>=0)markSel();
+  renderDock();
+};
+const fitCanvas=()=>{
+  const c=cv();if(!c)return;let b=0;
+  c.querySelectorAll('.el').forEach(n=>{const e=cur.els[+n.dataset.i];b=Math.max(b,e.y+elH(e,n))});
+  c.style.height=`${b+(edit?60:6)}cqw`;
+};
+const markSel=()=>{
+  const c=cv();if(!c)return;c.querySelectorAll('.rs').forEach(n=>n.remove());
+  c.querySelectorAll('.el').forEach(n=>n.classList.toggle('sel',+n.dataset.i===sel));
+  const n=c.querySelector(`.el[data-i="${sel}"]`);
+  if(n&&edit){const r=document.createElement('i');r.className='rs';n.appendChild(r);const l=document.createElement('i');l.className='rs l';n.appendChild(l)}
+};
+const select=i=>{sel=i;markSel();renderDock()};
+
+/* drag, resize, pinch with snapping guides */
+let drag=null;const pts=new Map();
+const guides=(vs,hs)=>{const c=cv();c.querySelectorAll('.gv,.gh').forEach(n=>n.remove());
+  for(const v of vs){const g=document.createElement('div');g.className='gv'+(v===50?' mid':'');g.style.left=v+'cqw';c.appendChild(g)}
+  for(const y of hs){const g=document.createElement('div');g.className='gh';g.style.top=y+'cqw';c.appendChild(g)}};
+const snap1=(edges,lines,th)=>{let best=null;for(const [v,off] of edges)for(const L of lines){const d=L-v;if(Math.abs(d)<th&&(!best||Math.abs(d)<Math.abs(best.d)))best={d,L}}return best};
+const startDrag=(e,n,mode)=>{
+  const i=+n.dataset.i,el=cur.els[i],c=cv();
+  const others=[...c.querySelectorAll('.el')].filter(m=>m!==n).map(m=>{const o=cur.els[+m.dataset.i];return{x:o.x,w:o.w,y:o.y,h:elH(o,m)}});
+  drag={i,n,mode,sx:e.clientX,sy:e.clientY,ox:el.x,oy:el.y,ow:el.w,of:el.f||1,h:elH(el,n),others,
+    centered:Math.abs(el.x+el.w/2-50)<.6,moved:false};
+};
+const applyPos=(n,el)=>{n.style.left=el.x+'cqw';n.style.top=el.y+'cqw';n.style.width=el.w+'cqw';if(el.type==='text')n.style.setProperty('--f',el.f||1)};
+$('#album').addEventListener('pointerdown',e=>{
+  if(!edit)return;const n=e.target.closest('.el');
+  if(!n){if(e.target.closest('.canvas'))select(-1);return}
+  e.preventDefault();const i=+n.dataset.i;
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  try{n.setPointerCapture(e.pointerId)}catch(_){}
+  if(sel!==i)select(i);
+  if(pts.size===2){const [p,q]=[...pts.values()];const el=cur.els[i];
+    drag={i,n,mode:'pinch',d0:Math.hypot(p.x-q.x,p.y-q.y),ow:el.w,of:el.f||1,cx:el.x+el.w/2,cy:el.y+elH(el,n)/2};return}
+  startDrag(e,n,e.target.classList.contains('rs')?(e.target.classList.contains('l')?'rsl':'rs'):'mv');
+});
+$('#album').addEventListener('pointermove',e=>{
+  if(!drag)return;if(pts.has(e.pointerId))pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const el=cur.els[drag.i],u=U(),th=1.4;
+  if(drag.mode==='pinch'){if(pts.size<2)return;const [p,q]=[...pts.values()];const k=Math.hypot(p.x-q.x,p.y-q.y)/drag.d0;
+    if(el.type==='photo'){el.w=clamp(drag.ow*k,10,100);el.x=clamp(drag.cx-el.w/2,-el.w/2,100-el.w/2);el.y=Math.max(0,drag.cy-elH(el)/2)}
+    else el.f=clamp(drag.of*k,.6,3);
+    applyPos(drag.n,el);return}
+  const dx=(e.clientX-drag.sx)/u,dy=(e.clientY-drag.sy)/u;
+  if(Math.abs(dx)+Math.abs(dy)>.5)drag.moved=true;
+  const vl=[50,M,100-M,...drag.others.flatMap(o=>[o.x,o.x+o.w,o.x+o.w/2])];
+  if(drag.mode==='mv'){
+    let x=drag.ox+dx,y=Math.max(0,drag.oy+dy),w=el.w,h=drag.h;
+    const sx=snap1([[x],[x+w/2],[x+w]],vl,th);if(sx)x+=sx.d;
+    const hl=drag.others.flatMap(o=>[o.y,o.y+o.h,o.y+o.h/2]);
+    const sy=snap1([[y],[y+h/2],[y+h]],hl,th);if(sy)y+=sy.d;
+    el.x=clamp(x,-w+8,92);el.y=Math.max(0,y);guides(sx?[sx.L]:[],sy?[sy.L]:[]);
+    const r=e.clientY;if(r<70)$('#album').scrollTop-=10;else if(r>innerHeight-70)$('#album').scrollTop+=10;
+  }else{
+    const sgn=drag.mode==='rsl'?-1:1;let w=drag.ow+sgn*dx*(drag.centered?2:1);w=clamp(w,10,100);
+    let x=drag.centered?50-w/2:(sgn<0?drag.ox+drag.ow-w:drag.ox);
+    let sx=null;
+    if(!drag.centered){const edge=sgn>0?x+w:x;sx=snap1([[edge]],vl,th);if(sx){if(sgn>0)w+=sx.d;else{x+=sx.d;w-=sx.d}}}
+    el.w=w;el.x=x;guides(drag.centered?[50]:sx?[sx.L]:[],[]);
+  }
+  applyPos(drag.n,el);
+});
+const endDrag=e=>{
+  pts.delete(e.pointerId);if(!drag)return;
+  if(drag.mode==='pinch'&&pts.size)return;
+  const el=cur.els[drag.i];el.x=r1(el.x);el.y=r1(el.y);el.w=r1(el.w);if(el.f)el.f=Math.round(el.f*100)/100;
+  drag=null;pts.clear();guides([],[]);save();fitCanvas();
+};
+$('#album').addEventListener('pointerup',endDrag);
+$('#album').addEventListener('pointercancel',endDrag);
+$('#album').addEventListener('click',e=>{
+  if(edit)return;const im=e.target.closest('.el.p');if(!im)return;
+  const lb=document.createElement('div');lb.id='lb';lb.innerHTML=`<img src="${im.querySelector('img').src}" alt="">`;lb.onclick=()=>lb.remove();document.body.appendChild(lb);
+});
+
+/* edit actions */
+const bottom=()=>{let b=0;const c=cv();c&&c.querySelectorAll('.el').forEach(n=>{const e=cur.els[+n.dataset.i];b=Math.max(b,e.y+elH(e,n))});return b};
+const addPhotos=()=>pick(true,ps=>{let y=cur.els.length?bottom()+8:0;
+  for(const p of ps){const w=p.ar>=1?72:48;cur.els.push({id:uid(),type:'photo',img:p.id,ar:p.ar,x:r1(50-w/2),y:r1(y),w});y+=w/p.ar+8}
+  sel=cur.els.length-1;if(!edit)setEdit(true);else renderAlbum();save();
+  setTimeout(()=>{const n=cv().querySelector(`.el[data-i="${sel}"]`);n&&n.scrollIntoView({behavior:'smooth',block:'center'})},120);
+  toast('Drag to move. Pull the gold dots or pinch to resize.')});
+const addText=()=>{const e={id:uid(),type:'text',title:'',text:'',x:20,y:r1(cur.els.length?bottom()+6:0),w:60,f:1,al:'c'};
+  textSheet(e,true)};
+const textSheet=(e,isNew)=>sheet(`<h4>${isNew?'New text':'Edit text'}</h4>
+  <label for="it">Heading (optional)</label><input type="text" id="it" value="${esc(e.title)}" placeholder="Day three · Sintra">
+  <label for="ix">Text</label><textarea id="ix" placeholder="What happened here, what it felt like…">${esc(e.text)}</textarea>
+  <div class="row"><button class="btn" data-x>Cancel</button><button class="btn pri" id="ok">Save</button></div>`,el=>{
+  el.querySelector('#ok').onclick=()=>{e.title=el.querySelector('#it').value.trim();e.text=el.querySelector('#ix').value.trim();
+    if(isNew){cur.els.push(e);sel=cur.els.length-1}save();closeSheet();if(!edit)setEdit(true);else renderAlbum();
+    if(isNew)setTimeout(()=>{const n=cv().querySelector(`.el[data-i="${sel}"]`);n&&n.scrollIntoView({behavior:'smooth',block:'center'})},120)}});
+const setEdit=on=>{edit=on;if(!on)sel=-1;document.body.classList.toggle('edit',on);renderAlbum();if(on&&!localStorage.getItem('hintEdit')){toast('Drag to move. Pull the gold dots or pinch to resize. Things snap to the centre.',4200);try{localStorage.setItem('hintEdit','1')}catch(_){}}};
+const act=a=>{const e=cur.els[sel];if(!e&&!['photos','text','done'].includes(a))return;
+  const n=cv().querySelector(`.el[data-i="${sel}"]`);
+  if(a==='photos')return addPhotos();if(a==='text')return addText();if(a==='done')return setEdit(false);
+  if(a==='center'){e.x=r1(50-e.w/2)}
+  if(a==='bigger'||a==='smaller'){const k=a==='bigger'?1.1:1/1.1;
+    if(e.type==='text')e.f=Math.round(clamp((e.f||1)*k,.6,3)*100)/100;
+    else{const c=e.x+e.w/2;e.w=r1(clamp(e.w*k,10,100));e.x=r1(clamp(c-e.w/2,-e.w/2,100-e.w/2))}}
+  if(a==='align'){e.al={l:'c',c:'r',r:'l'}[e.al||'l'];n.classList.remove('l','c','r');n.classList.add(e.al)}
+  if(a==='front'){cur.els.splice(sel,1);cur.els.push(e);sel=cur.els.length-1;save();return renderAlbum()}
+  if(a==='edit')return textSheet(e,false);
+  if(a==='del')return confirmSheet(e.type==='photo'?'Remove this photo?':'Remove this text?',e.type==='photo'?'The original stays in your Photos library.':'This cannot be undone.',async()=>{
+    cur.els.splice(sel,1);sel=-1;if(e.img)await dropImg(e.img);save();renderAlbum()},'Remove');
+  applyPos(n,e);save();fitCanvas();renderDock();
+};
+
+/* dock: only while editing */
+const renderDock=()=>{
+  let d=$('.dock');d&&d.remove();
+  let h='';
+  if(cur&&edit){
+    const e=cur.els[sel];
+    if(e){h=`<button data-a="center">${ic('center')}Centre</button><button data-a="smaller" aria-label="Smaller">${ic('minus')}</button><button data-a="bigger" aria-label="Bigger">${ic('plus')}</button>`+
+      (e.type==='text'?`<button data-a="align" aria-label="Alignment">${ic(e.al==='c'?'aC':e.al==='r'?'aR':'aL')}</button><button data-a="edit">${ic('pen')}Edit text</button>`:'')+
+      `<button data-a="front" aria-label="Bring to front">${ic('front')}</button><button data-a="del" aria-label="Remove">${ic('trash')}</button><span class="sep"></span><button data-a="desel" aria-label="Deselect">${ic('check')}</button>`}
+    else h=`<button data-a="photos">${ic('photo')}Photos</button><button data-a="text">${ic('text')}Text</button><span class="sep"></span><button class="pri" data-a="done">${ic('check')}Done</button>`;
+  }else if(!cur&&arrange)h=`<button class="pri" data-a="arrdone">${ic('check')}Done</button>`;
+  if(!h)return;
+  d=document.createElement('div');d.className='dock';d.innerHTML=h;document.body.appendChild(d);
+  d.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const a=b.dataset.a;
+    if(a==='desel')return select(-1);if(a==='arrdone'){arrange=false;return renderHome()}act(a)};
 };
 
 /* ---------- routing ---------- */
 const route=async()=>{
   const m=location.hash.match(/^#a-(.+)$/);const a=m&&S.albums.find(x=>x.id===m[1]);
-  if(a){if(cur!==a){cur=a;editAlbum=false;$('#album').scrollTop=0}$('#album').classList.remove('hidden');document.body.style.overflow='hidden';await renderAlbum()}
-  else{cur=null;$('#album').classList.add('hidden');$('#album').innerHTML='';document.body.style.overflow='';}
+  if(a){if(cur!==a){cur=a;edit=false;sel=-1;document.body.classList.remove('edit');$('#album').scrollTop=0}arrange=false;document.body.classList.remove('arrange');
+    $('#album').classList.remove('hidden');document.body.style.overflow='hidden';await renderAlbum()}
+  else{cur=null;edit=false;document.body.classList.remove('edit');$('#album').classList.add('hidden');$('#album').innerHTML='';document.body.style.overflow='';renderDock()}
 };
 addEventListener('hashchange',route);
+let rsT;addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(()=>cur&&fitCanvas(),150)});
+
+/* ---------- drawer, opened by swiping in from the left ---------- */
+const openDrawer=()=>{
+  if($('#drawer')||$('.sheet'))return;
+  const items=cur?[
+    ['home','Home','home'],['sep'],
+    [edit?'check':'layout',edit?'Finish editing':'Edit layout','edit'],['photo','Add photos','photos'],['text','Add text','text'],['sep'],
+    ['info','Album name and cover','meta'],['brush','Customize','custom']
+  ]:[
+    ['grid',arrange?'Finish arranging':'Arrange covers','arrange'],['plus','New album','new'],['sep'],['brush','Customize','custom']];
+  const v=document.createElement('div');v.id='veil';
+  const d=document.createElement('aside');d.id='drawer';
+  d.innerHTML=`<div class="dh">${cur?esc(cur.title):'Albums'}</div>`+items.map(([i,l,a])=>i==='sep'?'<hr>':`<button data-a="${a}">${ic(i)}${l}</button>`).join('');
+  document.body.append(v,d);requestAnimationFrame(()=>d.classList.add('open'));
+  v.onclick=closeDrawer;
+  d.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;closeDrawer();
+    if(a==='home')location.replace('#');
+    if(a==='edit')setEdit(!edit);
+    if(a==='photos')addPhotos();
+    if(a==='text')addText();
+    if(a==='meta')tileSheet(cur);
+    if(a==='custom')settings();
+    if(a==='arrange'){arrange=!arrange;renderHome()}
+    if(a==='new')newAlbum();
+  };
+  try{localStorage.setItem('knowsSwipe','1')}catch(_){}
+  $('#edge').style.opacity=0;
+};
+const closeDrawer=()=>{const d=$('#drawer'),v=$('#veil');if(!d)return;d.classList.remove('open');v&&v.remove();setTimeout(()=>d.remove(),380)};
+let sw=null;
+const swStart=(x,y,t)=>{if($('.sheet')||$('#lb'))return;if(drag)return;
+  const onEl=edit&&t&&t.closest&&t.closest('.el');if(onEl)return;
+  sw={x,y,edge:x<36,open:!!$('#drawer')}};
+const swMove=(x,y)=>{if(!sw)return;const dx=x-sw.x,dy=y-sw.y;
+  if(!sw.open&&dx>50&&Math.abs(dy)<dx*.6&&(sw.edge||!edit)){sw=null;openDrawer()}
+  else if(sw.open&&dx<-50&&Math.abs(dy)<-dx){sw=null;closeDrawer()}};
+document.addEventListener('touchstart',e=>{const t=e.touches[0];if(e.touches.length>1){sw=null;return}swStart(t.clientX,t.clientY,e.target)},{passive:true});
+document.addEventListener('touchmove',e=>{const t=e.touches[0];swMove(t.clientX,t.clientY)},{passive:true});
+document.addEventListener('touchend',()=>{sw=null},{passive:true});
+document.addEventListener('mousedown',e=>swStart(e.clientX,e.clientY,e.target));
+document.addEventListener('mousemove',e=>{if(e.buttons)swMove(e.clientX,e.clientY)});
+document.addEventListener('mouseup',()=>{sw=null});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();closeDrawer()}});
 
 /* ---------- sheets ---------- */
-const closeSheet=()=>{document.querySelectorAll('#veil,.sheet').forEach(n=>n.remove())};
+const closeSheet=()=>document.querySelectorAll('#sveil,.sheet').forEach(n=>n.remove());
 const sheet=(html,bind)=>{closeSheet();
-  const v=document.createElement('div');v.id='veil';v.onclick=closeSheet;
-  const s=document.createElement('div');s.className='sheet';s.setAttribute('role','dialog');s.innerHTML='<div class="grab"></div>'+html;
-  document.body.append(v,s);s.querySelectorAll('[data-x]').forEach(b=>b.onclick=closeSheet);bind&&bind(s);
-};
-const confirmSheet=(t,msg,fn)=>sheet(`<h4>${esc(t)}</h4><p class="note" style="font-size:14px">${esc(msg)}</p>
-  <div class="row"><button class="btn" data-x>Cancel</button><button class="btn del" id="yes">Delete</button></div>`,el=>{el.querySelector('#yes').onclick=()=>{closeSheet();fn()}});
+  const v=document.createElement('div');v.id='sveil';v.onclick=closeSheet;
+  const s=document.createElement('div');s.className='sheet';s.setAttribute('role','dialog');s.innerHTML=html;
+  document.body.append(v,s);s.querySelectorAll('[data-x]').forEach(b=>b.onclick=closeSheet);bind&&bind(s)};
+const confirmSheet=(t,msg,fn,yes='Delete')=>sheet(`<h4>${esc(t)}</h4><p class="note" style="font-size:15px">${esc(msg)}</p>
+  <div class="row"><button class="btn" data-x>Cancel</button><button class="btn del" id="yes">${yes}</button></div>`,el=>{el.querySelector('#yes').onclick=()=>{closeSheet();fn()}});
 
-/* ---------- settings ---------- */
+/* ---------- customize ---------- */
 const settings=()=>{
   const s=S.settings;
-  const sw=(key,list)=>`<div class="sw" data-k="${key}">${list.map(c=>`<button style="background:${c}" data-v="${c}" class="${s[key]===c?'on':''}" aria-label="${c}"></button>`).join('')}<input type="color" value="${s[key]}" aria-label="Custom colour"></div>`;
-  const fonts=(key,list)=>`<div class="fonts" data-k="${key}">${list.map(([f,n])=>`<button data-v="${f}" style="font-family:'${f}'" class="${s[key]===f?'on':''}">${n}</button>`).join('')}</div>`;
-  const seg=(key,opts)=>`<div class="seg" data-k="${key}">${opts.map(([v,n])=>`<button data-v="${v}" class="${s[key]===v?'on':''}">${n}</button>`).join('')}</div>`;
+  const swatch=(k,list)=>`<div class="sw" data-k="${k}">${list.map(c=>`<button style="background:${c}" data-v="${c}" class="${s[k]===c?'on':''}" aria-label="${c}"></button>`).join('')}<input type="color" value="${s[k]}" aria-label="Custom colour"></div>`;
+  const seg=(k,opts)=>`<div class="seg" data-k="${k}">${opts.map(([v,n])=>`<button data-v="${v}" class="${s[k]===v?'on':''}">${n}</button>`).join('')}</div>`;
+  const styles=`<div class="styles" data-k="style">${Object.entries(STYLES).map(([k,st])=>`<button data-v="${k}" class="${s.style===k?'on':''}">
+    <b style="font-family:'${st.hf}';font-weight:${st.hw}">Summer in Lisbon</b><small style="font-family:'${st.bf}';font-weight:${st.bw}">${st.n} · We walked down to the harbour at dawn.</small></button>`).join('')}</div>`;
   sheet(`<h4>Customize</h4>
-    <label for="st">App title</label><input type="text" id="st" value="${esc(s.title)}">
-    <label for="ss">Line under the title</label><input type="text" id="ss" value="${esc(s.sub)}" placeholder="Places, people, small moments">
-    <h5>Albums and topics</h5>
-    <div class="list">${S.albums.map(a=>`<button data-meta="${a.id}"><span>${esc(a.title)}</span><span style="opacity:.4">›</span></button>`).join('')}
-    <button id="addA"><span>+ Add a new album or topic</span></button></div>
-    <h5>Heading font</h5>${fonts('hf',FONTS)}
-    <h5>Text font</h5>${fonts('bf',BODY)}
-    <h5>Text size</h5><input type="range" min="0.85" max="1.3" step="0.05" value="${s.ts}" id="ts" aria-label="Text size">
-    <h5>Album background</h5>${sw('abg',ABG)}
-    <h5>Album text colour</h5>${sw('aink',INK)}
-    <h5>Accent colour</h5>${sw('accent',ACC)}
-    <h5>Home screen background</h5>${sw('hbg',HBG)}
-    <h5>Captions</h5>${seg('layout',[['side','Next to photo'],['stack','Below photo']])}
-    <h5>Corners</h5>${seg('shape',[['square','Sharp'],['round','Rounded']])}
+    <h5>Text style</h5>${styles}
+    <h5>Text size</h5><input type="range" min="0.8" max="1.4" step="0.05" value="${s.ts}" id="ts" aria-label="Text size">
+    <h5>Album background</h5>${swatch('abg',ABG)}
+    <h5>Album text colour</h5>${swatch('aink',INK)}
+    <h5>Accent colour</h5>${swatch('accent',ACC)}
+    <h5>Space between covers</h5>${seg('gap',[['none','None'],['thin','Thin'],['wide','Wide']])}
+    <h5>Photo corners</h5>${seg('shape',[['square','Sharp'],['round','Rounded']])}
+    <h5>Albums</h5><div class="list">${S.albums.map(a=>`<button data-meta="${a.id}"><span>${esc(a.title)}</span><span style="opacity:.4">›</span></button>`).join('')}<button id="addA"><span>+ New album</span></button></div>
     <div class="row"><button class="btn" id="reset">Reset style</button><button class="btn pri" data-x>Done</button></div>
-    <p class="note">Your albums and photos are stored only on this phone, inside this app.</p>`,el=>{
-    const up=()=>{applyStyle();save();renderHome();if(cur)renderAlbum()};
-    el.querySelector('#st').oninput=e=>{s.title=e.target.value;up()};
-    el.querySelector('#ss').oninput=e=>{s.sub=e.target.value;up()};
+    <p class="note">Everything is stored only on this iPad, inside the app. Your Photos library is never changed.</p>`,el=>{
+    const up=()=>{applyStyle();save();if(cur)fitCanvas()};
     el.querySelector('#ts').oninput=e=>{s.ts=+e.target.value;up()};
     el.querySelector('#addA').onclick=()=>newAlbum();
-    el.querySelectorAll('[data-meta]').forEach(b=>b.onclick=()=>albumMeta(b.dataset.meta));
+    el.querySelectorAll('[data-meta]').forEach(b=>b.onclick=()=>tileSheet(S.albums.find(a=>a.id===b.dataset.meta)));
     el.querySelectorAll('[data-k]').forEach(box=>{const k=box.dataset.k;
-      box.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;s[k]=b.dataset.v;box.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));up()});
-      const ci=box.querySelector('input[type=color]');if(ci)ci.oninput=e=>{s[k]=e.target.value;box.querySelectorAll('button').forEach(x=>x.classList.remove('on'));up()};
-    });
-    el.querySelector('#reset').onclick=()=>{S.settings={...DEF,title:s.title,sub:s.sub};save();applyStyle();renderHome();if(cur)renderAlbum();settings()};
+      box.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;s[k]=b.dataset.v;box.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));up();if(cur)setTimeout(fitCanvas,300)});
+      const ci=box.querySelector('input[type=color]');if(ci)ci.oninput=e=>{s[k]=e.target.value;box.querySelectorAll('button').forEach(x=>x.classList.remove('on'));up()}});
+    el.querySelector('#reset').onclick=()=>{S.settings={...DEF};save();applyStyle();if(cur)fitCanvas();settings()};
   });
 };
 
 /* ---------- start ---------- */
 (async()=>{
   await openDB();
-  try{const raw=await get('kv','state');if(raw){const p=JSON.parse(raw);S={settings:{...DEF,...p.settings},albums:p.albums||[]}}}catch(e){}
-  if(!db)toast('Storage is unavailable here, so changes last until you close the page');
+  try{const raw=await get('kv','state');if(raw){const p=JSON.parse(raw);S={v:2,settings:{...DEF,...(p.v===2?p.settings:{})},albums:p.albums||[]}}}catch(e){}
+  await migrate();save();
+  if(!db)toast('Storage is unavailable here, so changes last until you close the app');
   applyStyle();await renderHome();await route();
+  if(document.fonts)document.fonts.ready.then(()=>cur&&fitCanvas());
+  let knows=null;try{knows=localStorage.getItem('knowsSwipe')}catch(_){}
+  if(knows)$('#edge').style.opacity=0;else setTimeout(()=>toast('Swipe in from the left edge for the menu',3600),900);
   if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
   if(navigator.storage&&navigator.storage.persist){try{navigator.storage.persist()}catch(e){}}
 })();
