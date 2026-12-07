@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Albums</title>
-<meta name="claude:search" content="A minimalist photo album app for the iPad. The home screen is six full-bleed photo covers with no text; each opens a dark album page where photos and short stories can be moved, resized and centred freely. A menu slides in from the left edge for editing and styling.">
+<meta name="claude:search" content="A minimalist photo album app for the iPad. The home screen is six full-bleed photo covers with titles under a heading; each opens a dark album page where photos and short stories can be moved, resized and centred freely. A menu slides in from the left edge for editing and styling.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -53,12 +53,18 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:1px soli
 svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
 /* cover wall */
-#home{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:calc((100dvh - 2*var(--gap))/3);gap:var(--gap);min-height:100dvh;background:#000}
-@media(orientation:landscape){#home{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:calc((100dvh - var(--gap))/2)}}
+#home{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;grid-auto-rows:calc((100dvh - var(--hh,0px) - 2*var(--gap))/3);gap:var(--gap);min-height:100dvh;background:#000}
+@media(orientation:landscape){#home{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:calc((100dvh - var(--hh,0px) - var(--gap))/2)}}
 .tile{position:relative;overflow:hidden;background:#0c0c0c;display:block;width:100%;height:100%;animation:in .8s both}
 img{-webkit-user-drag:none}
 .tile img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 1.2s cubic-bezier(.2,.7,.2,1),filter .4s}
 .tile:active img{transform:scale(1.03)}
+.hh{grid-column:1/-1;padding:calc(var(--sat) + clamp(26px,4vh,44px)) 28px clamp(18px,2.6vh,28px);text-align:center;color:#f1ebe1}
+.hh h1{font:var(--hw) clamp(34px,5.4vw,60px)/1.05 var(--hf);margin:0;text-wrap:balance;letter-spacing:.005em}
+.hh .rule{width:36px;height:1px;background:var(--accent);margin:14px auto 0;opacity:.75}
+.tile .tt{position:absolute;left:0;right:0;bottom:0;padding:48px 20px 18px;text-align:left;background:linear-gradient(transparent,rgba(0,0,0,.55));color:#fff;pointer-events:none}
+.tile .tt b{display:block;font:var(--hw) clamp(22px,2.8vw,32px)/1.1 var(--hf);text-shadow:0 1px 12px rgba(0,0,0,.35)}
+.tile .tt small{display:block;font:var(--bw) 13px/1.4 var(--bf);opacity:.8;letter-spacing:.06em;margin-top:4px}
 .tile.empty{display:grid;place-items:center;color:rgba(255,255,255,.22)}
 .tile.empty svg{width:34px;height:34px;stroke-width:1}
 body.arrange .tile{outline:1px solid rgba(255,255,255,.35);outline-offset:-10px}
@@ -202,7 +208,7 @@ const STYLES={
 const ABG=['#000000','#0f0f12','#1b1714','#14181a','#f4f0ea'];
 const INK=['#ece6dc','#ffffff','#cfc8bc','#a9a196','#1a1a1a'];
 const ACC=['#c9b08a','#e8e2d6','#a7b8c8','#c99a8a','#9fb39a','#d4a24c'];
-const DEF={editOn:false,style:'classic',ts:1,abg:'#000000',aink:'#ece6dc',accent:'#c9b08a',gap:'thin',shape:'square'};
+const DEF={editOn:false,showTitles:true,heading:'Albums',style:'classic',ts:1,abg:'#000000',aink:'#ece6dc',accent:'#c9b08a',gap:'thin',shape:'square'};
 let S={v:2,settings:{...DEF},albums:[]};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const save=()=>put('kv','state',JSON.stringify(S)).catch(()=>toast('Could not save on this device'));
@@ -300,7 +306,8 @@ $('#album').addEventListener('touchmove',e=>{
 $('#album').addEventListener('touchend',e=>{if(e.touches.length<2)zp=null});
 document.addEventListener('gesturestart',e=>{if(edit)e.preventDefault()});
 
-/* ---------- home (cover wall, no text) ---------- */
+const setHH=()=>{const hh=$('#hh');const g=parseFloat(getComputedStyle($('#home')).rowGap)||0;document.documentElement.style.setProperty('--hh',(hh?hh.offsetHeight+g:0)+'px')};
+/* ---------- home (cover wall) ---------- */
 let arrange=false;
 const renderHome=async()=>{
   const n=Math.max(6,Math.ceil(S.albums.length/6)*6);let h='';
@@ -308,9 +315,12 @@ const renderHome=async()=>{
     const a=S.albums[i];const d=`style="animation-delay:${i*70}ms"`;
     if(!a){h+=`<button class="tile empty" data-new aria-label="New album" ${d}>${ic('plus')}</button>`;continue}
     const u=await imgURL(a.cover);
-    h+=`<button class="tile${u?'':' empty'}" data-open="${a.id}" aria-label="${esc(a.title)}" ${d}>${u?`<img src="${u}" alt="" draggable="false">`:ic('photo')}${arrange?`<span class="badge">${ic('pen')}</span>`:''}</button>`;
+    h+=`<button class="tile${u?'':' empty'}" data-open="${a.id}" aria-label="${esc(a.title)}" ${d}>${u?`<img src="${u}" alt="" draggable="false">`:ic('photo')}${S.settings.showTitles&&u?`<span class="tt"><b>${esc(a.title)}</b>${a.sub?`<small>${esc(a.sub)}</small>`:''}</span>`:''}${arrange?`<span class="badge">${ic('pen')}</span>`:''}</button>`;
   }
+  const st=S.settings,head=st.heading&&st.heading.trim();
+  if(head)h=`<header class="hh" id="hh"><h1>${esc(head)}</h1><div class="rule"></div></header>`+h;
   $('#home').innerHTML=h;document.body.classList.toggle('arrange',arrange);
+  setHH();
   renderDock();
 };
 $('#home').addEventListener('click',e=>{
@@ -507,7 +517,7 @@ const route=async()=>{
   else{cur=null;edit=false;zoom=1;document.body.classList.remove('edit');$('#album').classList.add('hidden');$('#homeBtn').classList.add('hidden');$('#album').innerHTML='';document.body.style.overflow='';renderDock()}
 };
 addEventListener('hashchange',route);
-let rsT;addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(()=>{if(!cur)return;if(edit&&zoom!==1)applyZoom(zoom);fitCanvas()},150)});
+let rsT;addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(()=>{setHH();if(!cur)return;if(edit&&zoom!==1)applyZoom(zoom);fitCanvas()},150)});
 
 /* ---------- drawer, opened by swiping in from the left ---------- */
 const openDrawer=()=>{
@@ -574,6 +584,9 @@ const settings=()=>{
     <h5>Album background</h5>${swatch('abg',ABG)}
     <h5>Album text colour</h5>${swatch('aink',INK)}
     <h5>Accent colour</h5>${swatch('accent',ACC)}
+    <h5>Home screen</h5>
+    <label for="hd">Heading above the covers (leave empty to hide it)</label><input type="text" id="hd" value="${esc(s.heading||'')}" placeholder="Our journeys">
+    <div class="seg" data-k="showTitles" style="margin-top:12px"><button data-v="1" class="${s.showTitles?'on':''}">Show album titles</button><button data-v="" class="${s.showTitles?'':'on'}">Covers only</button></div>
     <h5>Space between covers</h5>${seg('gap',[['none','None'],['thin','Thin'],['wide','Wide']])}
     <h5>Photo corners</h5>${seg('shape',[['square','Sharp'],['round','Rounded']])}
     <h5>Albums</h5><div class="list">${S.albums.map(a=>`<button data-meta="${a.id}"><span>${esc(a.title)}</span><span style="opacity:.4">›</span></button>`).join('')}<button id="addA"><span>+ New album</span></button></div>
@@ -581,10 +594,11 @@ const settings=()=>{
     <p class="note">Everything is stored only on this iPad, inside the app. Your Photos library is never changed.</p>`,el=>{
     const up=()=>{applyStyle();save();if(cur)fitCanvas()};
     el.querySelector('#ts').oninput=e=>{s.ts=+e.target.value;up()};
+    el.querySelector('#hd').oninput=e=>{s.heading=e.target.value;save();renderHome()};
     el.querySelector('#addA').onclick=()=>newAlbum();
     el.querySelectorAll('[data-meta]').forEach(b=>b.onclick=()=>tileSheet(S.albums.find(a=>a.id===b.dataset.meta)));
     el.querySelectorAll('[data-k]').forEach(box=>{const k=box.dataset.k;
-      box.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;s[k]=b.dataset.v;box.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));up();if(cur)setTimeout(fitCanvas,300)});
+      box.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;s[k]=k==='showTitles'?!!b.dataset.v:b.dataset.v;if(k==='showTitles'||k==='style')renderHome();box.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));up();if(cur)setTimeout(fitCanvas,300)});
       const ci=box.querySelector('input[type=color]');if(ci)ci.oninput=e=>{s[k]=e.target.value;box.querySelectorAll('button').forEach(x=>x.classList.remove('on'));up()}});
     el.querySelector('#reset').onclick=()=>{S.settings={...DEF};save();applyStyle();if(cur)fitCanvas();settings()};
   });
@@ -597,7 +611,7 @@ const settings=()=>{
   await migrate();save();
   if(!db)toast('Storage is unavailable here, so changes last until you close the app');
   applyStyle();await renderHome();await route();
-  if(document.fonts)document.fonts.ready.then(()=>cur&&fitCanvas());
+  if(document.fonts)document.fonts.ready.then(()=>{setHH();cur&&fitCanvas()});
   let knows=null;try{knows=localStorage.getItem('knowsSwipe')}catch(_){}
   if(knows)$('#edge').style.opacity=0;else setTimeout(()=>toast('Swipe in from the left edge for the menu',3600),900);
   if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
