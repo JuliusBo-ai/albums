@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Albums</title>
+<meta name="claude:search" content="A minimalist photo album app for the iPad. A home screen of six square album covers opens into dark album pages where photos sit beside short written stories, like a quiet travel journal. Fonts, colours, layout and album topics can be customised.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Albums">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Playfair+Display:ital,wght@0,400;1,400&family=DM+Serif+Display:ital@0;1&family=Josefin+Sans:wght@300;400&family=Inter:wght@300;400;500&family=EB+Garamond:ital@0;1&family=Jost:wght@300;400&family=Caveat&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: quiet, tender, gallery-like; few words, lots of air.
+IDEA: a hand-bound photo book: a cover shelf on the home screen, black pages inside.
+PICTURE: the person's own photos, square covers and large prints with captions beside them.
+COLOUR and TYPE: near-black and warm paper white, one soft gold accent; serif display + light sans, all swappable.
+LAYOUT: two-column cover grid; album pages alternate photo and text, stacked option for phones.
+*/
+:root{
+  --hf:'Cormorant Garamond',Georgia,serif; --bf:'Inter',system-ui,sans-serif;
+  --home-bg:#0d0d0d; --home-ink:#efeae2;
+  --abg:#000; --aink:#ece6dc; --accent:#c9b08a; --ts:1;
+  --tile-r:2px;
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--home-bg);color:var(--home-ink);font:300 16px/1.6 var(--bf);overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:1px solid var(--accent);outline-offset:3px}
+.hidden{display:none!important}
+
+/* home */
+#home{min-height:100%;padding:calc(var(--sat) + 28px) max(6vw,20px) calc(var(--sab) + 48px);max-width:1180px;margin:0 auto}
+@media(min-width:700px){#home{padding-top:calc(var(--sat) + 56px)}.top{margin-bottom:52px}.brand h1{font-size:clamp(56px,7vw,84px)}.brand p{font-size:calc(15px * var(--ts))}}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:36px}
+.brand h1{font:400 clamp(40px,11vw,60px)/1.02 var(--hf);margin:0;letter-spacing:-.01em;text-wrap:balance}
+.brand p{margin:10px 0 0;font-size:calc(13px * var(--ts));opacity:.55;letter-spacing:.02em}
+.icons{display:flex;gap:4px;padding-top:6px}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;opacity:.8}
+.ib:hover,.ib.on{opacity:1;background:rgba(255,255,255,.07)}
+.ib svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.3}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 16px}
+@media(min-width:640px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 28px}.tile .nm{font-size:calc(24px * var(--ts))}.tile .ct{font-size:13px}}
+/* iPad landscape: keep all six covers on one screen */
+@media(min-width:1000px) and (orientation:landscape){.grid{max-width:calc((100vh - 300px) * 1.62);margin-inline:auto;gap:34px 30px}.top{max-width:calc((100vh - 300px) * 1.62);margin-inline:auto}}
+.tile{position:relative;display:block;text-align:left;width:100%;animation:rise .7s both}
+.tile .sq{aspect-ratio:1;border-radius:var(--tile-r);overflow:hidden;background:#1a1a1a;position:relative}
+.tile img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+.tile:hover img{transform:scale(1.04)}
+.tile .nm{display:block;margin-top:10px;font:400 calc(19px * var(--ts))/1.2 var(--hf)}
+.tile .ct{display:block;font-size:12px;opacity:.45;margin-top:2px}
+.tile.empty .sq{background:transparent;border:1px solid rgba(255,255,255,.14);display:grid;place-items:center}
+.tile.empty .sq span{font:300 34px/1 var(--bf);opacity:.35}
+.tile .ed{position:absolute;inset:auto 6px 6px auto;display:flex;gap:6px}
+.chip{height:34px;padding:0 12px;border-radius:17px;background:rgba(0,0,0,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:12px;color:#fff;border:1px solid rgba(255,255,255,.15)}
+.foot{margin-top:44px;font-size:12px;opacity:.4;text-align:center}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+
+/* album */
+#album{position:fixed;inset:0;background:var(--abg);color:var(--aink);overflow-y:auto;-webkit-overflow-scrolling:touch;z-index:10;animation:fade .45s both}
+@keyframes fade{from{opacity:0}}
+.abar{position:sticky;top:0;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:calc(var(--sat) + 6px) 10px 6px;background:linear-gradient(var(--abg) 30%,transparent)}
+.hero{padding:24px max(6vw,22px) 10px;max-width:1180px;margin:0 auto}
+.hero h2{font:400 clamp(38px,10vw,72px)/1.02 var(--hf);margin:0;text-wrap:balance}
+.hero p{margin:12px 0 0;color:var(--accent);font-size:calc(14px * var(--ts));letter-spacing:.03em}
+.cover{margin:28px auto 0;max-width:1180px;padding:0 max(6vw,22px)}
+.cover img{width:100%;max-height:72vh;object-fit:cover;display:block;border-radius:var(--tile-r)}
+.items{max-width:1180px;margin:0 auto;padding:40px max(6vw,22px) calc(var(--sab) + 120px)}
+.it{margin:0 0 clamp(56px,12vw,110px);opacity:0;transform:translateY(18px);transition:opacity .9s,transform .9s cubic-bezier(.2,.7,.2,1)}
+.it.seen{opacity:1;transform:none}
+.ph{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(14px,4vw,40px);align-items:center}
+.ph.rev .pic{order:2}
+.pic img{width:100%;display:block;border-radius:var(--tile-r);cursor:zoom-in}
+.cap{font:300 calc(15px * var(--ts))/1.65 var(--bf);white-space:pre-wrap;overflow-wrap:anywhere}
+.cap .t{display:block;font:400 calc(21px * var(--ts))/1.2 var(--hf);margin-bottom:8px;white-space:normal}
+.cap:empty{display:none}
+@media(max-width:520px){.ph{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.cap{font-size:calc(13.5px * var(--ts))}.cap .t{font-size:calc(18px * var(--ts))}}
+@media(min-width:768px){.cap{font-size:calc(17px * var(--ts));line-height:1.75;max-width:440px}.cap .t{font-size:calc(28px * var(--ts));margin-bottom:12px}.ph{gap:56px}.hero{padding-top:40px}.hero p{font-size:calc(16px * var(--ts))}.tx h3{font-size:calc(38px * var(--ts))}.tx div.b{font-size:calc(17.5px * var(--ts))}.abar{padding-inline:24px}}
+.ph.solo{grid-template-columns:minmax(0,1fr)}.ph.solo .pic{width:min(100%,820px);margin-inline:auto}
+body.stack .ph{grid-template-columns:1fr}
+body.stack .pic{max-width:900px;margin-inline:auto;width:100%}body.stack .cap{margin-inline:auto}
+body.stack .ph.rev .pic{order:0}
+body.stack .cap{max-width:560px;font-size:calc(15px * var(--ts))}
+.tx{max-width:560px;margin-inline:auto;text-align:center}
+.tx h3{font:400 calc(30px * var(--ts))/1.15 var(--hf);margin:0 0 14px;text-wrap:balance}
+.tx .rule{width:36px;height:1px;background:var(--accent);margin:0 auto 18px}
+.tx div.b{font-size:calc(15.5px * var(--ts));line-height:1.75;white-space:pre-wrap;opacity:.88}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tools .chip{background:rgba(255,255,255,.08)}
+.aempty{text-align:center;opacity:.55;padding:40px 0;font-size:15px}
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 18px);display:flex;gap:8px;z-index:12;padding:6px;border-radius:30px;background:rgba(30,30,30,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.1)}
+.dock button{height:44px;padding:0 18px;border-radius:22px;font-size:14px;color:#fff}
+.dock button.pri{background:var(--accent);color:#111;font-weight:400}
+
+/* lightbox */
+#lb{position:fixed;inset:0;background:#000;z-index:30;display:grid;place-items:center;animation:fade .3s both}
+#lb img{max-width:100vw;max-height:100vh;object-fit:contain}
+
+/* sheet */
+#veil{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;animation:fade .25s both}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-height:88vh;overflow-y:auto;background:#161616;color:#eee;border-radius:18px 18px 0 0;padding:10px 22px calc(var(--sab) + 26px);animation:up .35s cubic-bezier(.2,.8,.2,1) both;max-width:640px;margin:0 auto;font-family:'Inter',system-ui,sans-serif}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@media(min-width:700px){.sheet{left:50%;right:auto;bottom:auto;top:50%;width:560px;transform:translate(-50%,-50%);border-radius:18px;max-height:84vh;padding:18px 30px 30px;animation:fade .25s both}.grab{display:none}}
+.grab{width:38px;height:4px;border-radius:2px;background:#444;margin:0 auto 14px}
+.sheet h4{font:400 24px/1.2 'Cormorant Garamond',serif;margin:4px 0 16px}
+.sheet h5{font-size:12px;font-weight:500;opacity:.5;margin:26px 0 10px;letter-spacing:.04em}
+.sheet label{display:block;font-size:13px;opacity:.75;margin:14px 0 6px}
+.sheet input[type=text],.sheet textarea,.sheet select{width:100%;font-size:16px;background:#222;border:1px solid #333;border-radius:10px;padding:11px 12px;color:#eee}
+.sheet textarea{min-height:130px;resize:vertical;line-height:1.5}
+.row{display:flex;gap:10px;margin-top:22px}
+.btn{flex:1;height:46px;border-radius:12px;background:#262626;font-size:15px}
+.btn.pri{background:var(--accent);color:#111}
+.btn.del{color:#ff8a80}
+.seg{display:flex;background:#222;border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;height:38px;border-radius:8px;font-size:13px;opacity:.7}
+.seg button.on{background:#3a3a3a;opacity:1}
+.sw{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sw button{width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.18)}
+.sw button.on{outline:2px solid #fff;outline-offset:2px}
+.sw input[type=color]{width:36px;height:36px;border:0;padding:0;background:none;border-radius:50%}
+.fonts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fonts button{height:52px;border-radius:10px;background:#222;font-size:19px;border:1px solid transparent}
+.fonts button.on{border-color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.list button{display:flex;width:100%;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #262626;font-size:15px;text-align:left}
+.note{font-size:12px;opacity:.5;margin-top:8px;line-height:1.5}
+#toast{position:fixed;left:50%;bottom:calc(var(--sab) + 90px);transform:translateX(-50%);background:#222;color:#eee;padding:10px 16px;border-radius:20px;font-size:13px;z-index:60;animation:fade .3s both}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.it{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<main id="home">
+  <header class="top">
+    <div class="brand"><h1 id="appTitle">Albums</h1><p id="appSub"></p></div>
+    <div class="icons">
+      <button class="ib" id="editHome" aria-label="Arrange albums"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button>
+      <button class="ib" id="openSet" aria-label="Customize"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+    </div>
+  </header>
+  <section class="grid" id="grid"></section>
+  <p class="foot" id="foot"></p>
+</main>
+<div id="album" class="hidden"></div>
+<input type="file" id="pick" accept="image/*" multiple class="hidden">
+<script>
+{
+/* ---------- storage (IndexedDB, falls back to memory) ---------- */
+let db=null; const mem={kv:new Map(),img:new Map()};
+const openDB=()=>new Promise(res=>{
+  try{const r=indexedDB.open('albums',1);
+    r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('img')};
+    r.onsuccess=()=>{db=r.result;res()}; r.onerror=()=>res();
+  }catch(e){res()}
+});
+const tx=(store,mode,fn)=>new Promise((res,rej)=>{
+  if(!db){res(fn(null,store));return}
+  try{const t=db.transaction(store,mode),s=t.objectStore(store);const r=fn(s);
+    t.oncomplete=()=>res(r&&r.result!==undefined?r.result:undefined);t.onerror=()=>rej(t.error);
+  }catch(e){rej(e)}
+});
+const put=(store,k,v)=>db?tx(store,'readwrite',s=>s.put(v,k)):(mem[store].set(k,v),Promise.resolve());
+const get=(store,k)=>db?tx(store,'readonly',s=>s.get(k)):Promise.resolve(mem[store].get(k));
+const del=(store,k)=>db?tx(store,'readwrite',s=>s.delete(k)):(mem[store].delete(k),Promise.resolve());
+
+/* ---------- state ---------- */
+const FONTS=[
+  ['Cormorant Garamond','Cormorant'],['Playfair Display','Playfair'],['DM Serif Display','DM Serif'],
+  ['EB Garamond','Garamond'],['Josefin Sans','Josefin'],['Jost','Jost'],['Inter','Inter'],['Caveat','Handwritten']];
+const BODY=[['Inter','Inter'],['Jost','Jost'],['EB Garamond','Garamond'],['Cormorant Garamond','Cormorant'],['Josefin Sans','Josefin']];
+const ABG=['#000000','#0f0f12','#1b1714','#14181a','#f4f0ea'];
+const INK=['#ece6dc','#ffffff','#d8d2c8','#bfb6a8','#1a1a1a'];
+const ACC=['#c9b08a','#e8e2d6','#a7b8c8','#c99a8a','#9fb39a','#d4a24c'];
+const HBG=['#0d0d0d','#141414','#1d1a17','#f2eee8'];
+const DEF={title:'Albums',sub:'',hf:'Cormorant Garamond',bf:'Inter',ts:1,abg:'#000000',aink:'#ece6dc',accent:'#c9b08a',hbg:'#0d0d0d',layout:'side',shape:'square'};
+let S={settings:{...DEF},albums:[]};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const save=()=>put('kv','state',JSON.stringify(S)).catch(()=>toast('Could not save on this device'));
+const urls=new Map();
+const imgURL=async id=>{if(!id)return'';if(urls.has(id))return urls.get(id);const b=await get('img',id).catch(()=>null);if(!b)return'';const u=URL.createObjectURL(b);urls.set(id,u);return u};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s);
+const toast=m=>{const o=$('#toast');o&&o.remove();const t=document.createElement('div');t.id='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)};
+
+/* resize a picked photo to keep storage small */
+const shrink=file=>new Promise(res=>{
+  const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const M=2000,k=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight));
+    const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+    c.toBlob(b=>res(b||file),'image/jpeg',.86)};
+  im.onerror=()=>{URL.revokeObjectURL(u);res(file)};im.src=u;
+});
+let pickCb=null;
+const pick=(multiple,cb)=>{const p=$('#pick');p.multiple=multiple;p.value='';pickCb=cb;p.click()};
+$('#pick').addEventListener('change',async e=>{
+  const files=[...e.target.files];if(!files.length||!pickCb)return;
+  toast(files.length>1?`Adding ${files.length} photos…`:'Adding photo…');
+  const ids=[];for(const f of files){const id=uid();await put('img',id,await shrink(f));ids.push(id)}
+  pickCb(ids);pickCb=null;
+});
+
+/* ---------- styles ---------- */
+const applyStyle=()=>{
+  const s=S.settings,r=document.documentElement.style;
+  r.setProperty('--hf',`'${s.hf}',Georgia,serif`);r.setProperty('--bf',`'${s.bf}',system-ui,sans-serif`);
+  r.setProperty('--ts',s.ts);r.setProperty('--abg',s.abg);r.setProperty('--aink',s.aink);r.setProperty('--accent',s.accent);
+  r.setProperty('--home-bg',s.hbg);
+  const light=s.hbg==='#f2eee8';r.setProperty('--home-ink',light?'#1a1a1a':'#efeae2');
+  r.setProperty('--tile-r',s.shape==='round'?'14px':'2px');
+  document.body.classList.toggle('stack',s.layout==='stack');
+  $('#appTitle').textContent=s.title||'Albums';
+  $('#appSub').textContent=s.sub||'';
+};
+
+/* ---------- home ---------- */
+let editHome=false;
+const renderHome=async()=>{
+  const g=$('#grid');const n=Math.max(6,S.albums.length+(editHome?1:0));
+  let h='';
+  for(let i=0;i<n;i++){
+    const a=S.albums[i];
+    if(!a){h+=`<button class="tile empty" data-new style="animation-delay:${i*60}ms"><div class="sq"><span>+</span></div><span class="nm" style="opacity:.4">New album</span></button>`;continue}
+    const u=await imgURL(a.cover);
+    const cnt=a.items.filter(x=>x.type==='photo').length;
+    h+=`<div class="tile${u?'':' empty'}" style="animation-delay:${i*60}ms"><button data-open="${a.id}" style="width:100%;text-align:left"><div class="sq">${u?`<img src="${u}" alt="">`:'<span>+</span>'}</div>
+      <span class="nm">${esc(a.title)}</span><span class="ct">${cnt?cnt+' photo'+(cnt>1?'s':''):'Empty'}</span></button>
+      ${editHome?`<div class="ed" style="bottom:52px"><button class="chip" data-cover="${a.id}">Cover</button><button class="chip" data-meta="${a.id}">Edit</button></div>`:''}</div>`;
+  }
+  g.innerHTML=h;
+  $('#foot').textContent=editHome?'Tap Cover to choose a picture from your library, Edit to rename or delete.':'';
+  $('#editHome').classList.toggle('on',editHome);
+};
+$('#grid').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.new!==undefined)return newAlbum();
+  if(b.dataset.cover)return pick(false,ids=>{const a=S.albums.find(x=>x.id===b.dataset.cover);a.cover=ids[0];save();renderHome()});
+  if(b.dataset.meta)return albumMeta(b.dataset.meta);
+  if(b.dataset.open){
+    const a=S.albums.find(x=>x.id===b.dataset.open);
+    if(!a.cover&&!editHome)return pick(false,ids=>{a.cover=ids[0];save();renderHome()});
+    location.hash='a-'+a.id;
+  }
+});
+$('#editHome').onclick=()=>{editHome=!editHome;renderHome()};
+$('#openSet').onclick=()=>settings();
+
+const newAlbum=()=>sheet(`<h4>New album</h4>
+  <label for="nt">Title</label><input type="text" id="nt" placeholder="Summer in Lisbon">
+  <label for="ns">Subtitle or date</label><input type="text" id="ns" placeholder="August 2026">
+  <p class="note">Next you choose a cover photo from your library.</p>
+  <div class="row"><button class="btn" data-x>Cancel</button><button class="btn pri" id="ok">Choose cover</button></div>`,
+  el=>{el.querySelector('#ok').onclick=()=>{
+    const a={id:uid(),title:el.querySelector('#nt').value.trim()||'Untitled',sub:el.querySelector('#ns').value.trim(),cover:'',items:[]};
+    S.albums.push(a);save();closeSheet();renderHome();
+    pick(false,ids=>{a.cover=ids[0];save();renderHome()});
+  }});
+
+const albumMeta=id=>{const a=S.albums.find(x=>x.id===id),i=S.albums.indexOf(a);
+  sheet(`<h4>Edit album</h4>
+  <label for="nt">Title</label><input type="text" id="nt" value="${esc(a.title)}">
+  <label for="ns">Subtitle or date</label><input type="text" id="ns" value="${esc(a.sub)}">
+  <h5>Position on home screen</h5>
+  <div class="seg"><button id="mvl">Move earlier</button><button id="mvr">Move later</button></div>
+  <div class="row"><button class="btn del" id="rm">Delete</button><button class="btn pri" id="ok">Save</button></div>`,el=>{
+    el.querySelector('#ok').onclick=()=>{a.title=el.querySelector('#nt').value.trim()||'Untitled';a.sub=el.querySelector('#ns').value.trim();save();closeSheet();renderHome();if(cur)renderAlbum()};
+    el.querySelector('#mvl').onclick=()=>{const j=S.albums.indexOf(a);if(j>0){S.albums.splice(j,1);S.albums.splice(j-1,0,a);save();renderHome()}};
+    el.querySelector('#mvr').onclick=()=>{const j=S.albums.indexOf(a);if(j<S.albums.length-1){S.albums.splice(j,1);S.albums.splice(j+1,0,a);save();renderHome()}};
+    el.querySelector('#rm').onclick=()=>confirmSheet(`Delete “${a.title}”?`,'The album and its captions are removed from this app. Your photos in the Photos app are not touched.',async()=>{
+      for(const it of a.items)if(it.img)await del('img',it.img);if(a.cover)await del('img',a.cover);
+      S.albums=S.albums.filter(x=>x!==a);save();if(cur===a)location.hash='';renderHome()});
+  })};
+
+/* ---------- album ---------- */
+let cur=null,editAlbum=false,io=null;
+const renderAlbum=async()=>{
+  const a=cur,el=$('#album');const cu=await imgURL(a.cover);
+  let h=`<div class="abar"><button class="ib" id="back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div style="display:flex;gap:4px"><button class="ib" id="ameta" aria-label="Album details"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+    <button class="ib${editAlbum?' on':''}" id="aedit" aria-label="Edit album"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button></div></div>
+    <header class="hero"><h2>${esc(a.title)}</h2>${a.sub?`<p>${esc(a.sub)}</p>`:''}</header>
+    ${cu?`<div class="cover"><img src="${cu}" alt=""></div>`:''}<div class="items">`;
+  if(!a.items.length)h+=`<p class="aempty">This album is still empty.<br>Tap the pencil, then add photos and a few words.</p>`;
+  let side=0;
+  for(const [i,it] of a.items.entries()){
+    const tools=editAlbum?`<div class="tools"><button class="chip" data-up="${i}">↑</button><button class="chip" data-dn="${i}">↓</button><button class="chip" data-ed="${i}">${it.type==='photo'?'Write caption':'Edit text'}</button><button class="chip" data-rm="${i}">Remove</button></div>`:'';
+    if(it.type==='photo'){
+      const u=await imgURL(it.img);
+      const t=it.title?`<span class="t">${esc(it.title)}</span>`:'';
+      const solo=!it.title&&!it.text;
+      h+=`<figure class="it" style="margin-inline:0"><div class="ph${solo?' solo':side++%2?' rev':''}"><div class="pic"><img src="${u}" alt="${esc(it.title||'')}" data-lb="${u}" loading="lazy"></div><figcaption class="cap">${t}${esc(it.text||'')}</figcaption></div>${tools}</figure>`;
+    }else{
+      h+=`<section class="it tx">${it.title?`<h3>${esc(it.title)}</h3>`:''}<div class="rule"></div>${it.text?`<div class="b">${esc(it.text)}</div>`:''}${tools}</section>`;
+    }
+  }
+  h+=`</div>`;
+  if(editAlbum)h+=`<div class="dock"><button class="pri" id="addP">+ Photos</button><button id="addT">+ Text</button><button id="done">Done</button></div>`;
+  const y=el.scrollTop;el.innerHTML=h;el.scrollTop=y;
+  io&&io.disconnect();io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('seen');io.unobserve(x.target)}}),{threshold:.12});
+  el.querySelectorAll('.it').forEach(n=>io.observe(n));
+};
+$('#album').addEventListener('click',e=>{
+  const b=e.target.closest('button,[data-lb]');if(!b)return;const a=cur;
+  if(b.id==='back')return location.hash='';
+  if(b.id==='aedit'||b.id==='done'){editAlbum=!editAlbum;return renderAlbum()}
+  if(b.id==='ameta')return albumMeta(a.id);
+  if(b.id==='addP')return pick(true,ids=>{ids.forEach(id=>a.items.push({id:uid(),type:'photo',img:id,title:'',text:''}));save();renderAlbum();renderHome();toast('Added. Tap “Write caption” to add your words.')});
+  if(b.id==='addT')return editItem(null);
+  if(b.dataset.lb&&!editAlbum){const lb=document.createElement('div');lb.id='lb';lb.innerHTML=`<img src="${b.dataset.lb}" alt="">`;lb.onclick=()=>lb.remove();document.body.appendChild(lb);return}
+  const mv=(i,d)=>{const j=i+d;if(j<0||j>=a.items.length)return;[a.items[i],a.items[j]]=[a.items[j],a.items[i]];save();renderAlbum()};
+  if(b.dataset.up)return mv(+b.dataset.up,-1);
+  if(b.dataset.dn)return mv(+b.dataset.dn,1);
+  if(b.dataset.ed)return editItem(+b.dataset.ed);
+  if(b.dataset.rm){const i=+b.dataset.rm;return confirmSheet('Remove this from the album?','The original stays in your Photos app.',async()=>{const it=a.items[i];if(it.img)await del('img',it.img);a.items.splice(i,1);save();renderAlbum();renderHome()})}
+});
+const editItem=i=>{
+  const a=cur,it=i===null?{type:'text',title:'',text:''}:a.items[i];const photo=it.type==='photo';
+  sheet(`<h4>${photo?'Caption':i===null?'New text block':'Edit text'}</h4>
+    <label for="it">${photo?'Short title (optional)':'Heading, for example a day or a place'}</label><input type="text" id="it" value="${esc(it.title)}" placeholder="${photo?'The old harbour':'Day three · Sintra'}">
+    <label for="ix">${photo?'Your words':'Text'}</label><textarea id="ix" placeholder="${photo?'What happened here, what it felt like…':'A few lines to carry the story between photos…'}">${esc(it.text)}</textarea>
+    <div class="row"><button class="btn" data-x>Cancel</button><button class="btn pri" id="ok">Save</button></div>`,el=>{
+    el.querySelector('#ok').onclick=()=>{it.title=el.querySelector('#it').value.trim();it.text=el.querySelector('#ix').value.trim();
+      if(i===null){it.id=uid();a.items.push(it)}save();closeSheet();renderAlbum()};
+  });
+};
+
+/* ---------- routing ---------- */
+const route=async()=>{
+  const m=location.hash.match(/^#a-(.+)$/);const a=m&&S.albums.find(x=>x.id===m[1]);
+  if(a){if(cur!==a){cur=a;editAlbum=false;$('#album').scrollTop=0}$('#album').classList.remove('hidden');document.body.style.overflow='hidden';await renderAlbum()}
+  else{cur=null;$('#album').classList.add('hidden');$('#album').innerHTML='';document.body.style.overflow='';}
+};
+addEventListener('hashchange',route);
+
+/* ---------- sheets ---------- */
+const closeSheet=()=>{document.querySelectorAll('#veil,.sheet').forEach(n=>n.remove())};
+const sheet=(html,bind)=>{closeSheet();
+  const v=document.createElement('div');v.id='veil';v.onclick=closeSheet;
+  const s=document.createElement('div');s.className='sheet';s.setAttribute('role','dialog');s.innerHTML='<div class="grab"></div>'+html;
+  document.body.append(v,s);s.querySelectorAll('[data-x]').forEach(b=>b.onclick=closeSheet);bind&&bind(s);
+};
+const confirmSheet=(t,msg,fn)=>sheet(`<h4>${esc(t)}</h4><p class="note" style="font-size:14px">${esc(msg)}</p>
+  <div class="row"><button class="btn" data-x>Cancel</button><button class="btn del" id="yes">Delete</button></div>`,el=>{el.querySelector('#yes').onclick=()=>{closeSheet();fn()}});
+
+/* ---------- settings ---------- */
+const settings=()=>{
+  const s=S.settings;
+  const sw=(key,list)=>`<div class="sw" data-k="${key}">${list.map(c=>`<button style="background:${c}" data-v="${c}" class="${s[key]===c?'on':''}" aria-label="${c}"></button>`).join('')}<input type="color" value="${s[key]}" aria-label="Custom colour"></div>`;
+  const fonts=(key,list)=>`<div class="fonts" data-k="${key}">${list.map(([f,n])=>`<button data-v="${f}" style="font-family:'${f}'" class="${s[key]===f?'on':''}">${n}</button>`).join('')}</div>`;
+  const seg=(key,opts)=>`<div class="seg" data-k="${key}">${opts.map(([v,n])=>`<button data-v="${v}" class="${s[key]===v?'on':''}">${n}</button>`).join('')}</div>`;
+  sheet(`<h4>Customize</h4>
+    <label for="st">App title</label><input type="text" id="st" value="${esc(s.title)}">
+    <label for="ss">Line under the title</label><input type="text" id="ss" value="${esc(s.sub)}" placeholder="Places, people, small moments">
+    <h5>Albums and topics</h5>
+    <div class="list">${S.albums.map(a=>`<button data-meta="${a.id}"><span>${esc(a.title)}</span><span style="opacity:.4">›</span></button>`).join('')}
+    <button id="addA"><span>+ Add a new album or topic</span></button></div>
+    <h5>Heading font</h5>${fonts('hf',FONTS)}
+    <h5>Text font</h5>${fonts('bf',BODY)}
+    <h5>Text size</h5><input type="range" min="0.85" max="1.3" step="0.05" value="${s.ts}" id="ts" aria-label="Text size">
+    <h5>Album background</h5>${sw('abg',ABG)}
+    <h5>Album text colour</h5>${sw('aink',INK)}
+    <h5>Accent colour</h5>${sw('accent',ACC)}
+    <h5>Home screen background</h5>${sw('hbg',HBG)}
+    <h5>Captions</h5>${seg('layout',[['side','Next to photo'],['stack','Below photo']])}
+    <h5>Corners</h5>${seg('shape',[['square','Sharp'],['round','Rounded']])}
+    <div class="row"><button class="btn" id="reset">Reset style</button><button class="btn pri" data-x>Done</button></div>
+    <p class="note">Your albums and photos are stored only on this phone, inside this app.</p>`,el=>{
+    const up=()=>{applyStyle();save();renderHome();if(cur)renderAlbum()};
+    el.querySelector('#st').oninput=e=>{s.title=e.target.value;up()};
+    el.querySelector('#ss').oninput=e=>{s.sub=e.target.value;up()};
+    el.querySelector('#ts').oninput=e=>{s.ts=+e.target.value;up()};
+    el.querySelector('#addA').onclick=()=>newAlbum();
+    el.querySelectorAll('[data-meta]').forEach(b=>b.onclick=()=>albumMeta(b.dataset.meta));
+    el.querySelectorAll('[data-k]').forEach(box=>{const k=box.dataset.k;
+      box.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;s[k]=b.dataset.v;box.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));up()});
+      const ci=box.querySelector('input[type=color]');if(ci)ci.oninput=e=>{s[k]=e.target.value;box.querySelectorAll('button').forEach(x=>x.classList.remove('on'));up()};
+    });
+    el.querySelector('#reset').onclick=()=>{S.settings={...DEF,title:s.title,sub:s.sub};save();applyStyle();renderHome();if(cur)renderAlbum();settings()};
+  });
+};
+
+/* ---------- start ---------- */
+(async()=>{
+  await openDB();
+  try{const raw=await get('kv','state');if(raw){const p=JSON.parse(raw);S={settings:{...DEF,...p.settings},albums:p.albums||[]}}}catch(e){}
+  if(!db)toast('Storage is unavailable here, so changes last until you close the page');
+  applyStyle();await renderHome();await route();
+  if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+  if(navigator.storage&&navigator.storage.persist){try{navigator.storage.persist()}catch(e){}}
+})();
+}
+</script>
+</body>
+</html>
