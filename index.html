@@ -221,6 +221,34 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const toast=(m,ms=2800)=>{const o=$('#toast');o&&o.remove();const t=document.createElement('div');t.id='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),ms)};
 
 const loadDims=src=>new Promise(res=>{const im=new Image();im.onload=()=>res(im.naturalWidth/im.naturalHeight||1.5);im.onerror=()=>res(1.5);im.src=src});
+/* read capture date and GPS from a JPEG's EXIF block (iPadOS keeps the date; it usually removes the location) */
+const readMeta=async file=>{
+  try{
+    const buf=await file.slice(0,262144).arrayBuffer(),v=new DataView(buf);
+    if(v.getUint16(0)!==0xFFD8)return{};
+    let o=2;
+    while(o<v.byteLength-4){
+      const m=v.getUint16(o),len=v.getUint16(o+2);
+      if(m===0xFFE1&&v.getUint32(o+4)===0x45786966){
+        const t=o+10,le=v.getUint16(t)===0x4949;
+        const u16=a=>v.getUint16(a,le),u32=a=>v.getUint32(a,le);
+        const ifd=a=>{const n=u16(a),r={};for(let i=0;i<n;i++){const e=a+2+i*12;r[u16(e)]={type:u16(e+2),cnt:u32(e+4),off:e+8}}return r};
+        const str=en=>{const p=en.cnt>4?t+u32(en.off):en.off;let x='';for(let i=0;i<en.cnt-1;i++)x+=String.fromCharCode(v.getUint8(p+i));return x};
+        const rat=(en,i)=>{const p=t+u32(en.off)+i*8;return u32(p)/u32(p+4)};
+        const i0=ifd(t+u32(t+4));const out={};
+        if(i0[0x8769]){const ex=ifd(t+u32(i0[0x8769].off));const d=ex[0x9003]||ex[0x9004]||i0[0x0132];
+          if(d){const mm=str(d).match(/(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/);if(mm)out.t=new Date(+mm[1],mm[2]-1,+mm[3],+mm[4],+mm[5],+mm[6]).getTime()}}
+        if(i0[0x8825]){const g=ifd(t+u32(i0[0x8825].off));
+          if(g[2]&&g[4]){const dms=en=>rat(en,0)+rat(en,1)/60+rat(en,2)/3600;
+            let lat=dms(g[2]),lon=dms(g[4]);if(g[1]&&str(g[1])==='S')lat=-lat;if(g[3]&&str(g[3])==='W')lon=-lon;
+            if(lat||lon){out.lat=+lat.toFixed(5);out.lon=+lon.toFixed(5)}}}
+        return out;
+      }
+      if((m&0xFF00)!==0xFF00)break;o+=2+len;
+    }
+  }catch(e){}
+  return{};
+};
 const shrink=file=>new Promise(res=>{
   const u=URL.createObjectURL(file),im=new Image();
   im.onload=()=>{const M=2200,k=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight));
@@ -234,7 +262,7 @@ $('#homeBtn').onclick=()=>{closeDrawer();closeSheet();location.replace('#')};
 $('#pick').addEventListener('change',async e=>{
   const files=[...e.target.files];if(!files.length||!pickCb)return;
   toast(files.length>1?`Adding ${files.length} photos…`:'Adding photo…');
-  const out=[];for(const f of files){const id=uid();const {blob,ar}=await shrink(f);await put('img',id,blob);out.push({id,ar})}
+  const out=[];for(const f of files){const id=uid();const meta=await readMeta(f);const {blob,ar}=await shrink(f);await put('img',id,blob);out.push({id,ar,...meta})}
   const cb=pickCb;pickCb=null;cb(out);
 });
 const imgUsed=(id,except)=>S.albums.some(a=>a.cover===id&&except!=='cover:'+a.id||a.els.some(e=>e.img===id&&e!==except));
@@ -336,12 +364,12 @@ const setCover=async(a,p)=>{const old=a.cover;a.cover=p.id;await dropImg(old,'co
 const newAlbum=()=>sheet(`<h4>New album</h4>
   <label for="nt">Title</label><input type="text" id="nt" placeholder="Summer in Lisbon">
   <label for="ns">Subtitle or date</label><input type="text" id="ns" placeholder="August 2026">
-  <p class="note">Next, choose the cover photo from your library. It also becomes the first picture in the album.</p>
-  <div class="row"><button class="btn" data-x>Cancel</button><button class="btn pri" id="ok">Choose cover</button></div>`,
+  <p class="note">Next, select all the photos for this album. You choose the one that opens the album, and the app lays out the rest by day.</p>
+  <div class="row"><button class="btn" data-x>Cancel</button><button class="btn pri" id="ok">Choose photos</button></div>`,
   el=>{el.querySelector('#ok').onclick=()=>{
     const a={id:uid(),title:el.querySelector('#nt').value.trim()||'Untitled',sub:el.querySelector('#ns').value.trim(),cover:'',els:[]};
     S.albums.push(a);save();closeSheet();renderHome();
-    pick(false,([p])=>{a.cover=p.id;a.els.push({id:uid(),type:'photo',img:p.id,ar:p.ar,x:8,y:0,w:84});save();renderHome()});
+    pick(true,ps=>arrangeFlow(a,ps,true));
   }});
 
 const tileSheet=a=>sheet(`<h4>${esc(a.title)}</h4>
@@ -462,11 +490,18 @@ $('#album').addEventListener('click',e=>{
 
 /* edit actions */
 const bottom=()=>{let b=0;const c=cv();c&&c.querySelectorAll('.el').forEach(n=>{const e=cur.els[+n.dataset.i];b=Math.max(b,e.y+elH(e,n))});return b};
-const addPhotos=()=>pick(true,ps=>{let y=cur.els.length?bottom()+8:0;
+const addPhotos=()=>pick(true,ps=>{
+  if(ps.length<2)return addManual(ps);
+  sheet(`<h4>Add ${ps.length} photos</h4><p class="note" style="font-size:15px">Lay them out automatically by day, with headings, or place them yourself?</p>
+    <div class="row"><button class="btn" id="man">Place myself</button><button class="btn pri" id="auto">Arrange for me</button></div>`,el=>{
+    el.querySelector('#man').onclick=()=>{closeSheet();addManual(ps)};
+    el.querySelector('#auto').onclick=()=>{closeSheet();arrangeFlow(cur,ps,!cur.els.some(e=>e.type==='photo'))}});
+});
+const addManual=ps=>{let y=cur.els.length?bottom()+8:0;
   for(const p of ps){const w=p.ar>=1?72:48;cur.els.push({id:uid(),type:'photo',img:p.id,ar:p.ar,x:r1(50-w/2),y:r1(y),w});y+=w/p.ar+8}
   sel=cur.els.length-1;if(!edit)setEdit(true);else renderAlbum();save();
   setTimeout(()=>{const n=cv().querySelector(`.el[data-i="${sel}"]`);n&&n.scrollIntoView({behavior:'smooth',block:'center'})},120);
-  toast('Drag to move. Pull the gold dots or pinch to resize.')});
+  toast('Drag to move. Pull the gold dots or pinch to resize.')};
 const addText=()=>{const e={id:uid(),type:'text',title:'',text:'',x:20,y:r1(cur.els.length?bottom()+6:0),w:60,f:1,al:'c'};
   textSheet(e,true)};
 const textSheet=(e,isNew)=>sheet(`<h4>${isNew?'New text':'Edit text'}</h4>
@@ -490,6 +525,103 @@ const act=a=>{const e=cur.els[sel];if(!e&&!['photos','text','done'].includes(a))
   if(a==='del')return confirmSheet(e.type==='photo'?'Remove this photo?':'Remove this text?',e.type==='photo'?'The original stays in your Photos library.':'This cannot be undone.',async()=>{
     cur.els.splice(sel,1);sel=-1;if(e.img)await dropImg(e.img);save();renderAlbum()},'Remove');
   applyPos(n,e);save();fitCanvas();renderDock();
+};
+
+/* ---------- automatic layout ---------- */
+const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const fmtDay=t=>new Date(t).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const geoCache={};
+const placeName=async(lat,lon)=>{
+  const k=lat.toFixed(2)+','+lon.toFixed(2);if(k in geoCache)return geoCache[k];
+  try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),5000);
+    const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`,{signal:ctl.signal}).then(r=>r.json());
+    const city=r.city||r.locality||'';return geoCache[k]=[city,r.countryName].filter(Boolean).join(', ')}catch(e){return ''}
+};
+const estH=e=>e.type==='photo'?e.w/(e.ar||1.5):(e.title?5:0)+(e.text?Math.ceil(e.text.length/(e.w*.9))*3.6+1:0)+2;
+const bottomOf=a=>a.els.reduce((b,e)=>Math.max(b,e.y+estH(e)),0);
+/* step 1: which photo opens the album */
+const introSheet=async(list,fn)=>{
+  let h='';for(const p of list)h+=`<button data-id="${p.id}" style="aspect-ratio:1;overflow:hidden;border-radius:8px;border:2px solid transparent"><img src="${await imgURL(p.id)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></button>`;
+  sheet(`<h4>Which photo should open the album?</h4><p class="note" style="margin-top:-6px">It goes large at the top and becomes the cover. The app arranges the others.</p>
+    <div id="pk" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:14px">${h}</div>
+    <div class="row"><button class="btn" id="skip">No intro photo</button></div>`,el=>{
+    el.querySelector('#pk').onclick=e=>{const b=e.target.closest('button[data-id]');if(b){closeSheet();fn(b.dataset.id)}};
+    el.querySelector('#skip').onclick=()=>{closeSheet();fn(null)}});
+};
+/* step 2: confirm the place for each day */
+const placesSheet=async(days,fn,known={})=>{
+  if(!days.length)return fn({});
+  const names={};
+  for(const d of days){const g=d.ps.find(p=>p.lat!=null);names[d.k]=known[d.k]||(g?await placeName(g.lat,g.lon):'')}
+  sheet(`<h4>Where were you?</h4><p class="note" style="margin-top:-6px">Each day gets a heading with its date. Add a place if you like; leave it empty to show just the date.</p>
+    ${days.map((d,i)=>`<label for="pl${i}">Day ${d.n} · ${fmtDay(d.t)}</label><input type="text" id="pl${i}" value="${esc(names[d.k])}" placeholder="Place, for example Lisbon">`).join('')}
+    <div class="row"><button class="btn pri" id="go">Arrange</button></div>`,el=>{
+    el.querySelector('#go').onclick=()=>{const out={};days.forEach((d,i)=>out[d.k]=el.querySelector('#pl'+i).value.trim());closeSheet();fn(out)}});
+};
+/* step 3: place everything. Units are % of the page width; content runs from 4 to 96 */
+const layoutPhotos=(ps,y0,dayNo,places,intro)=>{
+  const els=[];let y=y0;const G=2,W=92,X=4;
+  if(intro){const w=intro.ar>=1?100:64,x=(100-w)/2;els.push({id:uid(),type:'photo',img:intro.id,ar:intro.ar,t:intro.t,lat:intro.lat,lon:intro.lon,x,y:r1(y),w});y+=w/intro.ar+12}
+  const dated=ps.filter(p=>p.t).sort((a,b)=>a.t-b.t),undated=ps.filter(p=>!p.t);
+  const groups=[];for(const p of dated){const k=dayKey(p.t);let g=groups.find(x=>x.k===k);if(!g)groups.push(g={k,t:p.t,ps:[]});g.ps.push(p)}
+  if(undated.length)groups.push({k:'',ps:undated});
+  const pat=[2,1,3,1,2,2,1];let c=0,solo=0;
+  for(const g of groups){
+    if(g.k){const place=places[g.k]||'';
+      els.push({id:uid(),type:'text',auto:1,title:`Day ${dayNo(g.t)} · ${fmtDay(g.t)}`,text:place,x:14,y:r1(y),w:72,f:1,al:'c'});y+=place?13:9}
+    let i=0;
+    while(i<g.ps.length){
+      const left=g.ps.length-i;let k=pat[c++%pat.length];if(k>left)k=left;
+      while(k>1){const rs=g.ps.slice(i,i+k).reduce((s,p)=>s+p.ar,0);if((W-G*(k-1))/rs>=30)break;k--}
+      const row=g.ps.slice(i,i+k);i+=k;
+      if(k===1){const p=row[0];let w,x;
+        if(p.ar>=1.15){w=W;x=X}else{w=p.ar>=.9?62:54;x=solo++%2?100-X-w:X}
+        els.push({id:uid(),type:'photo',img:p.id,ar:p.ar,t:p.t,lat:p.lat,lon:p.lon,x:r1(x),y:r1(y),w:r1(w)});y+=w/p.ar+G*2;continue}
+      const sum=row.reduce((s,p)=>s+p.ar,0);let h=(W-G*(k-1))/sum;h=Math.min(h,70);
+      const rowW=h*sum+G*(k-1);let x=(100-rowW)/2;
+      for(const p of row){const w=h*p.ar;els.push({id:uid(),type:'photo',img:p.id,ar:p.ar,t:p.t,lat:p.lat,lon:p.lon,x:r1(x),y:r1(y),w:r1(w)});x+=w+G}
+      y+=h+G*2;
+    }
+    y+=8;
+  }
+  return els;
+};
+const dayNumberer=list=>{const ts=list.filter(p=>p.t).map(p=>p.t);if(!ts.length)return()=>1;
+  const d0=new Date(Math.min(...ts));const base=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()).getTime();
+  return t=>{const d=new Date(t);return Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()-base)/864e5)+1}};
+const daysOf=(ps,num)=>{const ds=[];for(const p of ps.filter(p=>p.t).sort((a,b)=>a.t-b.t)){const k=dayKey(p.t);let d=ds.find(x=>x.k===k);if(!d)ds.push(d={k,t:p.t,n:num(p.t),ps:[]});d.ps.push(p)}return ds};
+const openArranged=a=>{save();renderHome();
+  if(cur===a){$('#album').scrollTop=0;renderAlbum()}else location.replace('#a-'+a.id);
+  const und=a.els.filter(e=>e.type==='photo'&&!e.t).length;
+  toast(und&&und===a.els.filter(e=>e.type==='photo').length?'Arranged. These photos had no date, so there are no day headings.':'Arranged. Everything can still be moved and resized.',4200)};
+/* new photos: optional intro, then add below what's there */
+const arrangeFlow=(a,ps,askIntro)=>{
+  if(!ps.length)return;
+  const go=introId=>{
+    const intro=ps.find(p=>p.id===introId),rest=ps.filter(p=>p!==intro);
+    const all=[...a.els.filter(e=>e.type==='photo'),...ps];const num=dayNumberer(all);
+    placesSheet(daysOf(rest,num),places=>{
+      const y0=a.els.length?bottomOf(a)+12:0;
+      a.els.push(...layoutPhotos(rest,y0,num,places,intro));
+      if(intro&&(!a.cover||askIntro))a.cover=intro.id;else if(!a.cover)a.cover=ps[0].id;
+      openArranged(a)})};
+  if(askIntro&&ps.length>1)introSheet(ps,go);else go(askIntro?ps[0].id:null);
+};
+/* whole album: photos are laid out again, your own texts stay next to the photo above them */
+const rearrange=()=>{const a=cur;const photos=a.els.filter(e=>e.type==='photo');
+  if(photos.length<2)return toast('Add a few photos first');
+  confirmSheet('Arrange this album for you?','All photos are laid out again by day. Your own texts move along with the photo above them.',()=>{
+    introSheet(photos.map(e=>({id:e.img,ar:e.ar,t:e.t,lat:e.lat,lon:e.lon,src:e})),introId=>{
+      const list=photos.map(e=>({id:e.img,ar:e.ar,t:e.t,lat:e.lat,lon:e.lon,src:e}));
+      const intro=list.find(p=>p.id===introId),rest=list.filter(p=>p!==intro);const num=dayNumberer(list);
+      const own=a.els.filter(e=>e.type==='text'&&!e.auto).map(t=>{let best=null;for(const p of photos)if(p.y<=t.y&&(!best||p.y>best.y))best=p;return{t,anchor:best&&best.img}});
+      const oldPlaces={};a.els.filter(e=>e.auto).forEach(e=>{const m=photos.find(p=>p.t&&Math.abs(p.y-e.y)<40&&p.y>e.y);if(m)oldPlaces[dayKey(m.t)]=e.text});
+      placesSheet(daysOf(rest,num).map(d=>({...d})),places=>{
+        let els=layoutPhotos(rest,0,num,places,intro);
+        for(const {t,anchor} of own){const ph=els.find(e=>e.img===anchor);const y=ph?ph.y+ph.w/ph.ar+2:els.reduce((b,e)=>Math.max(b,e.y+estH(e)),0)+4;
+          const h=estH(t)+3;els.forEach(e=>{if(e.y>=y-.1)e.y=r1(e.y+h)});t.x=14;t.w=72;t.y=r1(y);els.push(t)}
+        els.sort((p,q)=>p.y-q.y);a.els=els;if(intro)a.cover=intro.id;
+        openArranged(a)},oldPlaces)})});
 };
 
 /* dock: only while editing */
@@ -524,7 +656,7 @@ const openDrawer=()=>{
   if($('#drawer')||$('.sheet'))return;
   const items=cur?[
     ['home','Home','home'],['sep'],
-    ['layout','Edit mode','edit'],['photo','Add photos','photos'],['text','Add text','text'],['sep'],
+    ['layout','Edit mode','edit'],['photo','Add photos','photos'],['grid','Arrange album for me','auto'],['text','Add text','text'],['sep'],
     ['info','Album name and cover','meta'],['text','Font for this album','design'],['brush','Customize','custom']
   ]:[
     ['grid',arrange?'Finish arranging':'Arrange covers','arrange'],['plus','New album','new'],['sep'],['brush','Customize','custom']];
@@ -536,7 +668,7 @@ const openDrawer=()=>{
   d.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;closeDrawer();
     if(a==='home')location.replace('#');
     if(a==='edit')setEdit(!edit);
-    if(a==='photos')addPhotos();
+    if(a==='photos')addPhotos();if(a==='auto')rearrange();
     if(a==='text')addText();
     if(a==='meta')tileSheet(cur);if(a==='design')designSheet();
     if(a==='custom')settings();
