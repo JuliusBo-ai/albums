@@ -508,7 +508,7 @@ const textSheet=(e,isNew)=>sheet(`<h4>${isNew?'New text':'Edit text'}</h4>
   <label for="it">Heading (optional)</label><input type="text" id="it" value="${esc(e.title)}" placeholder="Day three · Sintra">
   <label for="ix">Text</label><textarea id="ix" placeholder="What happened here, what it felt like…">${esc(e.text)}</textarea>
   <div class="row"><button class="btn" data-x>Cancel</button><button class="btn pri" id="ok">Save</button></div>`,el=>{
-  el.querySelector('#ok').onclick=()=>{e.title=el.querySelector('#it').value.trim();e.text=el.querySelector('#ix').value.trim();
+  el.querySelector('#ok').onclick=()=>{e.title=el.querySelector('#it').value.trim();e.text=el.querySelector('#ix').value.trim();if(e.auto===2)delete e.auto;
     if(isNew){cur.els.push(e);sel=cur.els.length-1}save();closeSheet();if(!edit)setEdit(true);else renderAlbum();
     if(isNew)setTimeout(()=>{const n=cv().querySelector(`.el[data-i="${sel}"]`);n&&n.scrollIntoView({behavior:'smooth',block:'center'})},120)}});
 const setEdit=on=>{edit=on;S.settings.editOn=on;save();if(!on){sel=-1;resetZoom()}document.body.classList.toggle('edit',on);renderAlbum();if(on&&!localStorage.getItem('hintEdit')){toast('Drag to move. Pull the gold dots or pinch to resize. Things snap to the centre.',4200);try{localStorage.setItem('hintEdit','1')}catch(_){}}};
@@ -559,33 +559,60 @@ const placesSheet=async(days,fn,known={})=>{
     el.querySelector('#go').onclick=()=>{const out={};days.forEach((d,i)=>out[d.k]=el.querySelector('#pl'+i).value.trim());closeSheet();fn(out)}});
 };
 /* step 3: place everything. Units are % of the page width; content runs from 4 to 96 */
+/* mood lines made on the iPad from the photo's light, colours and time of day (no internet, no AI service) */
+const photoStats=async id=>{const u=await imgURL(id);return new Promise(res=>{const im=new Image();im.onload=()=>{
+  const c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d');x.drawImage(im,0,0,24,24);const d=x.getImageData(0,0,24,24).data;
+  let R=0,G=0,B=0,sat=0,blue=0,green=0;const n=d.length/4;
+  for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);R+=r;G+=g;B+=b;sat+=mx?(mx-mn)/mx:0;
+    if(b>r+15&&b>=g-5)blue++;else if(g>r+10&&g>b+5)green++}
+  res({b:(R+G+B)/(3*255*n),w:(R-B)/(255*n),s:sat/n,blue:blue/n,green:green/n})};im.onerror=()=>res(null);im.src=u})};
+const hash=str=>{let h=0;for(const ch of str)h=(h*31+ch.charCodeAt(0))>>>0;return h};
+const moodLine=p=>{
+  const m=p.m||{b:.5,w:0,s:.3,blue:0,green:0},r=hash(p.id),pick=a=>a[(r>>>(a.length%5))%a.length];
+  const h=p.t?new Date(p.t).getHours():-1;
+  const time=h<0?'':h<6?'night':h<9?'early morning':h<12?'morning':h<15?'midday':h<18?'afternoon':h<21?'evening':'night';
+  const light=m.b>.68?'bright':m.b>.45?'soft':m.b>.25?'muted':'dark';
+  const warm=m.w>.12?'golden':m.w>.04?'warm':m.w<-.06?'cool':'clear';
+  const pal=m.blue>.35?'sky and water everywhere':m.green>.3?'green all around':m.s<.12?'quiet, almost without colour':'';
+  const first=pick([
+    `${light[0].toUpperCase()+light.slice(1)}, ${warm} ${time||'afternoon'} light.`,
+    `A ${warm} ${time||'moment'}${pal?', '+pal:''}.`,
+    `${time?time[0].toUpperCase()+time.slice(1):'The day'}, ${pick(['taking its time','slowing down','holding still','unhurried'])}.`,
+    `The kind of ${time||'day'} you want to keep.`,
+    `${warm[0].toUpperCase()+warm.slice(1)} light${pal?', '+pal:''}.`]);
+  const second={'early morning':'Everything still ahead.',morning:'The day still fresh.',midday:'Heat in the air, nowhere to be.',afternoon:'Long, easy hours.',evening:'Long shadows, voices softening.',night:'The quiet after the day.'}[time];
+  return first+((r%3!==0&&second)?' '+second:'');
+};
+/* step 3: place everything. Units are % of the page width; no photo is wider than half the page */
 const layoutPhotos=(ps,y0,dayNo,places,intro)=>{
-  const els=[];let y=y0;const G=2,W=92,X=4;
-  if(intro){const w=intro.ar>=1?100:64,x=(100-w)/2;els.push({id:uid(),type:'photo',img:intro.id,ar:intro.ar,t:intro.t,lat:intro.lat,lon:intro.lon,x,y:r1(y),w});y+=w/intro.ar+12}
+  const els=[];let y=y0;const G=2,X=4,HALF=46;
+  const ph=(p,x,y,w)=>({id:uid(),type:'photo',img:p.id,ar:p.ar,t:p.t,lat:p.lat,lon:p.lon,m:p.m,x:r1(x),y:r1(y),w:r1(w)});
+  if(intro){const w=Math.min(50,50*intro.ar),x=(100-w)/2;els.push(ph(intro,x,y,w));y+=w/intro.ar+12}
   const dated=ps.filter(p=>p.t).sort((a,b)=>a.t-b.t),undated=ps.filter(p=>!p.t);
   const groups=[];for(const p of dated){const k=dayKey(p.t);let g=groups.find(x=>x.k===k);if(!g)groups.push(g={k,t:p.t,ps:[]});g.ps.push(p)}
   if(undated.length)groups.push({k:'',ps:undated});
-  const pat=[2,1,3,1,2,2,1];let c=0,solo=0;
+  const pat=['s','p','s','p','p'];let c=0,side=0;
   for(const g of groups){
     if(g.k){const place=places[g.k]||'';
       els.push({id:uid(),type:'text',auto:1,title:`Day ${dayNo(g.t)} · ${fmtDay(g.t)}`,text:place,x:14,y:r1(y),w:72,f:1,al:'c'});y+=place?13:9}
     let i=0;
     while(i<g.ps.length){
-      const left=g.ps.length-i;let k=pat[c++%pat.length];if(k>left)k=left;
-      while(k>1){const rs=g.ps.slice(i,i+k).reduce((s,p)=>s+p.ar,0);if((W-G*(k-1))/rs>=30)break;k--}
-      const row=g.ps.slice(i,i+k);i+=k;
-      if(k===1){const p=row[0];let w,x;
-        if(p.ar>=1.15){w=W;x=X}else{w=p.ar>=.9?62:54;x=solo++%2?100-X-w:X}
-        els.push({id:uid(),type:'photo',img:p.id,ar:p.ar,t:p.t,lat:p.lat,lon:p.lon,x:r1(x),y:r1(y),w:r1(w)});y+=w/p.ar+G*2;continue}
-      const sum=row.reduce((s,p)=>s+p.ar,0);let h=(W-G*(k-1))/sum;h=Math.min(h,70);
-      const rowW=h*sum+G*(k-1);let x=(100-rowW)/2;
-      for(const p of row){const w=h*p.ar;els.push({id:uid(),type:'photo',img:p.id,ar:p.ar,t:p.t,lat:p.lat,lon:p.lon,x:r1(x),y:r1(y),w:r1(w)});x+=w+G}
-      y+=h+G*2;
+      let k=pat[c++%pat.length];if(g.ps.length-i<2)k='s';
+      if(k==='s'){const p=g.ps[i++];const w=Math.min(HALF,HALF*p.ar),h=w/p.ar,left=side++%2===0;
+        const x=left?X:100-X-w;els.push(ph(p,x,y,w));
+        const txt=moodLine(p),tw=40,th=Math.ceil(txt.length/(tw*.9))*3.6+1;
+        els.push({id:uid(),type:'text',auto:2,title:'',text:txt,x:left?100-X-tw:X,y:r1(y+Math.max(0,h/2-th/2)),w:tw,f:.95,al:left?'l':'r'});
+        y+=h+G*3;continue}
+      const row=g.ps.slice(i,i+2);i+=2;
+      const ws=row.map(p=>Math.min(45,44*p.ar)),hs=row.map((p,j)=>ws[j]/p.ar),H=Math.max(...hs);
+      let x=(100-(ws[0]+ws[1]+G*1.5))/2;row.forEach((p,j)=>{els.push(ph(p,x,y+(H-hs[j])/2,ws[j]));x+=ws[j]+G*1.5});
+      y+=H+G*3;
     }
     y+=8;
   }
   return els;
 };
+const withStats=async list=>{for(const p of list)if(!p.m)p.m=await photoStats(p.id);return list};
 const dayNumberer=list=>{const ts=list.filter(p=>p.t).map(p=>p.t);if(!ts.length)return()=>1;
   const d0=new Date(Math.min(...ts));const base=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()).getTime();
   return t=>{const d=new Date(t);return Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()-base)/864e5)+1}};
@@ -600,7 +627,8 @@ const arrangeFlow=(a,ps,askIntro)=>{
   const go=introId=>{
     const intro=ps.find(p=>p.id===introId),rest=ps.filter(p=>p!==intro);
     const all=[...a.els.filter(e=>e.type==='photo'),...ps];const num=dayNumberer(all);
-    placesSheet(daysOf(rest,num),places=>{
+    placesSheet(daysOf(rest,num),async places=>{
+      await withStats(rest);if(intro)await withStats([intro]);
       const y0=a.els.length?bottomOf(a)+12:0;
       a.els.push(...layoutPhotos(rest,y0,num,places,intro));
       if(intro&&(!a.cover||askIntro))a.cover=intro.id;else if(!a.cover)a.cover=ps[0].id;
@@ -612,11 +640,12 @@ const rearrange=()=>{const a=cur;const photos=a.els.filter(e=>e.type==='photo');
   if(photos.length<2)return toast('Add a few photos first');
   confirmSheet('Arrange this album for you?','All photos are laid out again by day. Your own texts move along with the photo above them.',()=>{
     introSheet(photos.map(e=>({id:e.img,ar:e.ar,t:e.t,lat:e.lat,lon:e.lon,src:e})),introId=>{
-      const list=photos.map(e=>({id:e.img,ar:e.ar,t:e.t,lat:e.lat,lon:e.lon,src:e}));
+      const list=photos.map(e=>({id:e.img,ar:e.ar,t:e.t,lat:e.lat,lon:e.lon,m:e.m,src:e}));
       const intro=list.find(p=>p.id===introId),rest=list.filter(p=>p!==intro);const num=dayNumberer(list);
       const own=a.els.filter(e=>e.type==='text'&&!e.auto).map(t=>{let best=null;for(const p of photos)if(p.y<=t.y&&(!best||p.y>best.y))best=p;return{t,anchor:best&&best.img}});
-      const oldPlaces={};a.els.filter(e=>e.auto).forEach(e=>{const m=photos.find(p=>p.t&&Math.abs(p.y-e.y)<40&&p.y>e.y);if(m)oldPlaces[dayKey(m.t)]=e.text});
-      placesSheet(daysOf(rest,num).map(d=>({...d})),places=>{
+      const oldPlaces={};a.els.filter(e=>e.auto===1).forEach(e=>{const m=photos.find(p=>p.t&&Math.abs(p.y-e.y)<40&&p.y>e.y);if(m)oldPlaces[dayKey(m.t)]=e.text});
+      placesSheet(daysOf(rest,num).map(d=>({...d})),async places=>{
+        await withStats(list);
         let els=layoutPhotos(rest,0,num,places,intro);
         for(const {t,anchor} of own){const ph=els.find(e=>e.img===anchor);const y=ph?ph.y+ph.w/ph.ar+2:els.reduce((b,e)=>Math.max(b,e.y+estH(e)),0)+4;
           const h=estH(t)+3;els.forEach(e=>{if(e.y>=y-.1)e.y=r1(e.y+h)});t.x=14;t.w=72;t.y=r1(y);els.push(t)}
