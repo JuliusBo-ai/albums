@@ -880,7 +880,7 @@ const settings=()=>{
   if(document.fonts)document.fonts.ready.then(()=>{setHH();cur&&fitCanvas()});
   let knows=null;try{knows=localStorage.getItem('knowsSwipe')}catch(_){}
   if(knows)$('#edge').style.opacity=0;else setTimeout(()=>toast('Swipe in from the left edge for the menu',3600),900);
-  if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+  if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});let hadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtl&&!document.querySelector('.sheet')&&!edit)location.reload();hadCtl=true})}catch(e){}}
   if(navigator.storage&&navigator.storage.persist){try{navigator.storage.persist()}catch(e){}}
 })();
 }
