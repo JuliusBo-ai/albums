@@ -1,4 +1,4 @@
-const CACHE = 'albums-v9';
+const CACHE = 'albums-v10';
 const FONTS = ['cormorant-garamond-latin-400-normal','cormorant-garamond-latin-500-normal','cormorant-garamond-latin-400-italic',
   'playfair-display-latin-400-normal','playfair-display-latin-400-italic','eb-garamond-latin-400-normal','eb-garamond-latin-400-italic',
   'jost-latin-300-normal','jost-latin-400-normal','inter-latin-300-normal','inter-latin-400-normal','inter-latin-500-normal',
